@@ -37,11 +37,9 @@ gradlePlugin {
 }
 
 dependencies {
-    testImplementation(platform(libs.junit.bom))
-    testImplementation(libs.junit.jupiter)
+    testImplementation(libs.kotest.assertions.core)
+    testImplementation(libs.kotest.runner.junit5)
     testImplementation(libs.mockk)
-
-    testRuntimeOnly(libs.junit.platform.launcher)
 }
 
 tasks.test {
