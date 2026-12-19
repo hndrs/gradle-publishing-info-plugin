@@ -1,41 +1,29 @@
 package io.hndrs.gradle.plugin
 
-import org.gradle.api.Action
 import org.gradle.api.Plugin
 import org.gradle.api.Project
-import org.gradle.api.invocation.Gradle
-import org.gradle.api.plugins.ExtensionAware
+import org.gradle.api.initialization.Settings
+import org.gradle.api.publish.PublishingExtension
+import org.gradle.api.publish.maven.MavenPublication
 
-
-class PublishingInfoPlugin : Plugin<Project> {
-    override fun apply(project: Project) {
-        if (project == project.rootProject) {
-            val gradle = project.gradle
-            // add extension to root project automatically
-            registerPublishingInfoExtensions(gradle)
-            gradle.projectsEvaluated(MavenPublicationConfiguration())
-
-        } else {
-            Logger.warn(
-                "Trying to apply plugin to SubProject {}. " +
-                        "The plugin automatically registers on all projects. \n" +
-                        "To remove this message remove apply plugin on the SubProject",
-                project.name
-            )
-        }
-
-    }
-
-    private fun registerPublishingInfoExtensions(gradle: Gradle) {
-        gradle.rootProject.extensions.create("publishingInfo", PublishingInfoExtension::class.java)
-        gradle.rootProject.subprojects.forEach {
-            it.extensions.create("publishingInfo", PublishingInfoExtension::class.java)
+class PublishingInfoPlugin : Plugin<Settings> {
+    override fun apply(settings: Settings) {
+        val defaults = settings.extensions.create("publishingInfo", PublishingInfoExtension::class.java)
+        settings.gradle.lifecycle.beforeProject {
+            configurePublishingInfo(defaults)
         }
     }
 }
 
-/**
- * Enable Gradle dsl configuration
- */
-fun Project.publishingInfo(configure: Action<PublishingInfoExtension>): Unit =
-    (this as ExtensionAware).extensions.configure("publishingInfo", configure)
+internal fun Project.configurePublishingInfo(defaults: PublishingInfoExtension) {
+    val projectName = name
+    val projectDescription = providers.provider { description }
+    pluginManager.withPlugin("maven-publish") {
+        extensions.getByType(PublishingExtension::class.java).publications
+            .withType(MavenPublication::class.java).configureEach {
+                pom.name.convention(defaults.name.orElse(projectName))
+                pom.description.convention(defaults.description.orElse(projectDescription))
+                pom.configureMetadata(defaults)
+            }
+    }
+}

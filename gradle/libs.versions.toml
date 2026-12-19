@@ -3,12 +3,10 @@ plugin-publish = "2.2.1"
 sonarqube = "7.6.0.18749"
 jacoco = "0.8.16"
 kotest = "6.3.0"
-mockk = "1.14.13"
 
 [libraries]
 kotest-assertions-core = { module = "io.kotest:kotest-assertions-core", version.ref = "kotest" }
 kotest-runner-junit5 = { module = "io.kotest:kotest-runner-junit5", version.ref = "kotest" }
-mockk = { module = "io.mockk:mockk", version.ref = "mockk" }
 
 [plugins]
 plugin-publish = { id = "com.gradle.plugin-publish", version.ref = "plugin-publish" }

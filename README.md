@@ -5,9 +5,107 @@
 
 # Gradle Publishing Info
 
-This is a small helper plugin to add meta information to maven publications.
+Declare shared metadata once in settings. Gradle Publishing Info applies it to every
+Maven publication in the build, including publications registered by other plugins.
 
-## Using the Plugin
+## 4.0.0 (unreleased)
+
+Apply the plugin in `settings.gradle.kts` for both single-project and multi-project
+builds. Only include the fields you want to share.
+
+```kotlin
+plugins {
+    id("io.hndrs.publishing-info") version "4.0.0"
+}
+
+publishingInfo {
+    url = "https://github.com/example/library"
+    inceptionYear = "2021"
+    properties.put("project.build.sourceEncoding", "UTF-8")
+    issueManagement {
+        system = "GitHub"
+        url = "https://github.com/example/library/issues"
+    }
+    ciManagement {
+        system = "GitHub Actions"
+        url = "https://github.com/example/library/actions"
+    }
+    mailingList {
+        name = "Developers"
+        subscribe = "developers-subscribe@example.org"
+        unsubscribe = "developers-unsubscribe@example.org"
+        post = "developers@example.org"
+        archive = "https://example.org/archive"
+        otherArchives.add("https://example.org/older")
+    }
+    organization {
+        name = "Example"
+        url = "https://example.org"
+    }
+    license {
+        name = "MIT License"
+        url = "https://opensource.org/licenses/MIT"
+    }
+    developer {
+        id = "maintainer"
+        name = "Project Maintainer"
+    }
+    contributor {
+        name = "Project Contributor"
+    }
+    scm {
+        url = "https://github.com/example/library"
+        connection = "scm:git:https://github.com/example/library.git"
+        developerConnection = "scm:git:ssh://git@github.com/example/library.git"
+    }
+}
+```
+
+Keep your existing publication setup. The plugin reacts to `maven-publish` in
+each project. It does not create publications, configure repositories or publish
+artifacts. Each included build has its own settings.
+
+### Defaults and overrides
+
+By default, the POM name and description come from the project. Set `name` or
+`description` in settings to share a value across publications. Explicit values
+on a publication take precedence. For example, in a module's `build.gradle.kts`:
+
+```kotlin
+plugins {
+    java
+    `maven-publish`
+}
+
+description = "Core library"
+
+publishing {
+    publications.create<MavenPublication>("library") {
+        from(components["java"])
+        pom {
+            name = "Example Core"
+        }
+    }
+}
+```
+
+Use `pom.properties.put(key, value)` to add or override a single shared property.
+
+Repeat `license`, `developer`, `contributor` or `mailingList` to add entries. Gradle combines
+these lists with entries added in individual publications. Declare each entry
+only once to avoid duplicates. Only share licenses that apply to every module.
+
+### Migrating from 3.x
+
+- Move the plugin declaration and shared `publishingInfo` block to settings.
+- Remove project-level `publishingInfo` blocks, imports and `applyFromRoot`.
+  Move module-specific values into the project's description or a publication's POM.
+- Replace data class constructors and lists with nested blocks as shown above.
+  The old `contributers` list becomes one `contributor` block per person.
+
+See the [sample build](sample/settings.gradle.kts) for a working multi-project example.
+
+## Using the Plugin (3.1.0)
 
 Add the following dependency to your plugin block in your rootProject
 

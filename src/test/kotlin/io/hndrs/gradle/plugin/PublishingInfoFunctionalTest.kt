@@ -7,34 +7,34 @@ import io.kotest.matchers.string.shouldContain
 import org.gradle.testkit.runner.GradleRunner
 import org.w3c.dom.Document
 import java.io.File
-import javax.xml.parsers.DocumentBuilderFactory
-import javax.xml.xpath.XPathFactory
 import kotlin.io.path.createTempDirectory
 
 internal class PublishingInfoFunctionalTest : StringSpec({
     "a standalone project applies its metadata to every Maven publication" {
         withProject {
-            resolve("settings.gradle.kts").writeText("rootProject.name = \"standalone\"")
+            resolve("settings.gradle.kts").writeText(
+                """
+                plugins { id("io.hndrs.publishing-info") }
+                rootProject.name = "standalone"
+                publishingInfo {
+                    name = "Tools & Utilities"
+                    description = providers.provider { "A standalone project" }
+                }
+                """.trimIndent()
+            )
             resolve("build.gradle.kts").writeText(
                 """
-                plugins {
-                    id("io.hndrs.publishing-info")
-                    `maven-publish`
-                }
+                plugins { `maven-publish` }
                 publishing {
                     publications {
                         create<MavenPublication>("first")
-                        create<MavenPublication>("second")
+                        register<MavenPublication>("second")
                     }
-                }
-                publishingInfo {
-                    name = "Tools & Utilities"
-                    description = "A standalone project"
                 }
                 """.trimIndent()
             )
 
-            runner("generatePomFileForFirstPublication", "generatePomFileForSecondPublication").build()
+            runner("generatePomFileForFirstPublication", "generatePomFileForSecondPublication", isolated = false).build()
 
             for (publication in listOf("first", "second")) {
                 assertSoftly(pom(publication)) {
@@ -46,7 +46,7 @@ internal class PublishingInfoFunctionalTest : StringSpec({
         }
     }
 
-    "the sample inherits root metadata and overrides names even after configuration cache reuse" {
+    "the isolated sample uses settings metadata and project defaults even after configuration cache reuse" {
         withProject {
             copySample()
             val build = runner(
@@ -62,27 +62,117 @@ internal class PublishingInfoFunctionalTest : StringSpec({
             }
             build.build().output shouldContain "Configuration cache entry reused."
 
-            pom("sample").checkSampleMetadata("Root Project")
-            resolve("subproject1").pom("subproject1").checkSampleMetadata("SubProject1")
-            resolve("subproject2").pom("subproject2").checkSampleMetadata("SubProject2")
+            pom("sample").checkSampleMetadata("sample")
+            resolve("subproject1").pom("subproject1").checkSampleMetadata("subproject1")
+            resolve("subproject2").pom("subproject2").checkSampleMetadata("subproject2")
         }
     }
 
-    "a subproject without applyFromRoot keeps only its own metadata" {
+    "publication overrides work even when the root does not publish" {
         withProject {
             copySample()
-            resolve("subproject1/build.gradle.kts").writeText(
+            resolve("build.gradle.kts").writeText(
                 """
-                import io.hndrs.gradle.plugin.publishingInfo
-
-                publishingInfo { name = "Independent" }
+                check(extensions.findByName("publishingInfo") == null)
+                check(!pluginManager.hasPlugin("maven-publish"))
                 """.trimIndent()
             )
-            runner(":subproject1:generatePomFileForSubproject1Publication").build()
+            resolve("subproject2/build.gradle.kts").writeText("plugins { `maven-publish` }")
+            resolve("subproject1/build.gradle.kts").writeText(
+                """
+                plugins { `maven-publish` }
+                publishing.publications.register<MavenPublication>("library") {
+                    pom {
+                        name = "Publication"
+                        properties.put("project.build.sourceEncoding", "US-ASCII")
+                        issueManagement { url = "https://example.org/issues" }
+                        ciManagement { system = "Custom CI" }
+                        url = "https://example.org/library"
+                        organization { name = "Publisher" }
+                        scm { connection = "scm:git:local" }
+                        licenses { license { name = "Additional license" } }
+                    }
+                }
+                """.trimIndent()
+            )
+            runner("help", ":subproject1:generatePomFileForLibraryPublication").build()
+            assertSoftly(resolve("subproject1").pom("library")) {
+                value("name") shouldBe "Publication"
+                value("properties/project.build.sourceEncoding") shouldBe "US-ASCII"
+                value("issueManagement/url") shouldBe "https://example.org/issues"
+                value("ciManagement/system") shouldBe "Custom CI"
+                value("url") shouldBe "https://example.org/library"
+                value("organization/name") shouldBe "Publisher"
+                value("scm/connection") shouldBe "scm:git:local"
+                value("inceptionYear") shouldBe "2021"
+                value("count(licenses/license)") shouldBe "2"
+                value("count(licenses/license[name='Additional license'])") shouldBe "1"
+            }
+        }
+    }
 
-            assertSoftly(resolve("subproject1").pom("subproject1")) {
-                value("name") shouldBe "Independent"
-                value("count(description | licenses | developers | contributors | organization | scm)") shouldBe "0"
+    "nested settings support repeated entries and optional Maven fields" {
+        withProject {
+            resolve("settings.gradle.kts").writeText(
+                """
+                plugins { id("io.hndrs.publishing-info") }
+                rootProject.name = "library"
+                publishingInfo {
+                    mailingList { name = "First" }
+                    mailingList { name = "Second" }
+                    license { name = "MIT" }
+                    license { name = "Apache-2.0" }
+                    developer {
+                        id = "maintainer"
+                        roles.add("Owner")
+                    }
+                    developer { id = "reviewer" }
+                    contributor { name = "Contributor" }
+                    scm { developerConnection = "scm:git:local" }
+                }
+                """.trimIndent()
+            )
+            resolve("build.gradle.kts").writeText(
+                """
+                plugins { `maven-publish` }
+                publishing.publications.create<MavenPublication>("library")
+                """.trimIndent()
+            )
+            runner("generatePomFileForLibraryPublication").build()
+            assertSoftly(pom("library")) {
+                value("mailingLists/mailingList[1]/name") shouldBe "First"
+                value("mailingLists/mailingList[2]/name") shouldBe "Second"
+                value("licenses/license[1]/name") shouldBe "MIT"
+                value("licenses/license[2]/name") shouldBe "Apache-2.0"
+                value("developers/developer[1]/roles/role") shouldBe "Owner"
+                value("developers/developer[2]/id") shouldBe "reviewer"
+                value("count(developers/developer/email | contributors/contributor/email)") shouldBe "0"
+                value("scm/developerConnection") shouldBe "scm:git:local"
+            }
+        }
+    }
+
+    "empty settings use the project name and late description without empty metadata blocks" {
+        withProject {
+            resolve("settings.gradle.kts").writeText(
+                """
+                plugins { id("io.hndrs.publishing-info") }
+                rootProject.name = "library"
+                """.trimIndent()
+            )
+            resolve("build.gradle.kts").writeText(
+                """
+                plugins { `maven-publish` }
+                publishing.publications.create<MavenPublication>("library")
+                description = "Late description"
+                """.trimIndent()
+            )
+            runner("generatePomFileForLibraryPublication").build()
+            assertSoftly(pom("library")) {
+                value("name") shouldBe "library"
+                value("description") shouldBe "Late description"
+                value("count(properties | issueManagement | ciManagement | mailingLists)") shouldBe "0"
+                value("count(licenses | developers | contributors | organization | scm)") shouldBe "0"
             }
         }
     }
@@ -105,27 +195,30 @@ private fun File.copySample() {
     settings.writeText(settings.readText().replace("""includeBuild("../")""", ""))
 }
 
-private fun File.runner(vararg tasks: String): GradleRunner = GradleRunner.create()
+private fun File.runner(vararg tasks: String, isolated: Boolean = true): GradleRunner = GradleRunner.create()
     .withProjectDir(this)
     .withPluginClasspath()
     .apply { System.getProperty("testGradleVersion")?.let { withGradleVersion(it) } }
-    .withArguments(*tasks, "--configuration-cache", "--stacktrace")
-
-private fun File.pom(publication: String): Document =
-    DocumentBuilderFactory.newInstance().apply {
-        setFeature("http://apache.org/xml/features/disallow-doctype-decl", true)
-    }.newDocumentBuilder().parse(resolve("build/publications/$publication/pom-default.xml"))
-
-private fun Document.value(expression: String): String =
-    XPathFactory.newInstance().newXPath().evaluate(expression, documentElement)
+    .withArguments(*tasks, "-Dorg.gradle.unsafe.isolated-projects=$isolated", "--configuration-cache", "--stacktrace")
 
 private fun Document.checkSampleMetadata(expectedName: String) {
     val repository = "https://github.com/hndrs/gradle-publishing-info-plugin"
     assertSoftly(this) {
         value("name") shouldBe expectedName
-        value("description") shouldBe "Sample Project to test Publishing Info Plugin"
+        value("description") shouldBe "Sample module: $expectedName"
         value("url") shouldBe repository
         value("inceptionYear") shouldBe "2021"
+        value("properties/project.build.sourceEncoding") shouldBe "UTF-8"
+        value("issueManagement/system") shouldBe "GitHub"
+        value("issueManagement/url") shouldBe "$repository/issues"
+        value("ciManagement/system") shouldBe "GitHub Actions"
+        value("ciManagement/url") shouldBe "$repository/actions"
+        value("mailingLists/mailingList/name") shouldBe "Developers"
+        value("mailingLists/mailingList/subscribe") shouldBe "developers-subscribe@example.org"
+        value("mailingLists/mailingList/unsubscribe") shouldBe "developers-unsubscribe@example.org"
+        value("mailingLists/mailingList/post") shouldBe "developers@example.org"
+        value("mailingLists/mailingList/archive") shouldBe "https://example.org/archive"
+        value("mailingLists/mailingList/otherArchives/otherArchive") shouldBe "https://example.org/older"
         value("organization/name") shouldBe "Your Org"
         value("organization/url") shouldBe "https://yourdomain.com"
         value("scm/url") shouldBe repository
@@ -138,7 +231,7 @@ private fun Document.checkSampleMetadata(expectedName: String) {
         value("developers/developer/name") shouldBe "Maintainers Name"
         value("developers/developer/email") shouldBe "maintainer@email.com"
         value("count(contributors/contributor)") shouldBe "1"
-        value("contributors/contributor/name") shouldBe "Contributer Name"
-        value("contributors/contributor/email") shouldBe "contributers email"
+        value("contributors/contributor/name") shouldBe "Contributor Name"
+        value("contributors/contributor/email") shouldBe "contributor@example.org"
     }
 }

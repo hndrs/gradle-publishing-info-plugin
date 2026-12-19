@@ -30,7 +30,7 @@ gradlePlugin {
             id = "io.hndrs.publishing-info"
             displayName = "Gradle Publishing Info plugin"
             implementationClass = "io.hndrs.gradle.plugin.PublishingInfoPlugin"
-            description = "Simplifies adding publishing meta data to maven publications"
+            description = "Applies shared POM metadata from Gradle settings to every Maven publication"
             tags.set(tagList)
         }
     }
@@ -39,7 +39,6 @@ gradlePlugin {
 dependencies {
     testImplementation(libs.kotest.assertions.core)
     testImplementation(libs.kotest.runner.junit5)
-    testImplementation(libs.mockk)
 }
 
 tasks.processTestResources {

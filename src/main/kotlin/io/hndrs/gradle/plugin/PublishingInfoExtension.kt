@@ -1,54 +1,63 @@
 package io.hndrs.gradle.plugin
 
-open class PublishingInfoExtension {
+import javax.inject.Inject
+import org.gradle.api.Action
+import org.gradle.api.model.ObjectFactory
+import org.gradle.api.provider.ListProperty
+import org.gradle.api.provider.MapProperty
+import org.gradle.api.provider.Property
+import org.gradle.api.publish.maven.MavenPomCiManagement
+import org.gradle.api.publish.maven.MavenPomContributor
+import org.gradle.api.publish.maven.MavenPomDeveloper
+import org.gradle.api.publish.maven.MavenPomIssueManagement
+import org.gradle.api.publish.maven.MavenPomLicense
+import org.gradle.api.publish.maven.MavenPomMailingList
+import org.gradle.api.publish.maven.MavenPomOrganization
+import org.gradle.api.publish.maven.MavenPomScm
 
-    /**
-     * Applies information from rootProject
-     * Notes:
-     * - has no effect on rootProject
-     * - applies but DOES NOT override
-     */
-    var applyFromRoot: Boolean = false
+abstract class PublishingInfoExtension @Inject constructor(private val objects: ObjectFactory) {
+    abstract val name: Property<String>
+    abstract val description: Property<String>
+    abstract val url: Property<String>
+    abstract val inceptionYear: Property<String>
 
-    /**
-     * Name of the project
-     */
-    var name: String? = null
+    abstract val properties: MapProperty<String, String>
+    abstract val issueManagement: Property<MavenPomIssueManagement>
+    abstract val ciManagement: Property<MavenPomCiManagement>
+    abstract val mailingLists: ListProperty<MavenPomMailingList>
+    abstract val organization: Property<MavenPomOrganization>
+    abstract val scm: Property<MavenPomScm>
+    abstract val licenses: ListProperty<MavenPomLicense>
+    abstract val developers: ListProperty<MavenPomDeveloper>
+    abstract val contributors: ListProperty<MavenPomContributor>
 
-    /**
-     * Description of the project
-     */
-    var description: String? = null
+    fun organization(action: Action<MavenPomOrganization>) = organization.configure(action)
 
-    /**
-     * Url of this project
-     */
-    var url: String? = null
+    fun scm(action: Action<MavenPomScm>) = scm.configure(action)
 
-    /**
-     * Organisational information
-     */
-    var organization: Organization? = null
+    fun issueManagement(action: Action<MavenPomIssueManagement>) = issueManagement.configure(action)
 
-    /**
-     * SCM information
-     */
-    var scm: Scm? = null
+    fun ciManagement(action: Action<MavenPomCiManagement>) = ciManagement.configure(action)
 
-    /**
-     * List of developers
-     */
-    var developers: List<Developer> = listOf()
+    private inline fun <reified T : Any> Property<T>.configure(action: Action<T>) {
+        val entry = orNull ?: objects.newInstance(T::class.java)
+        action.execute(entry)
+        set(entry)
+    }
 
-    /**
-     * List of contributers
-     */
-    var contributers: List<Contributor> = listOf()
+    fun mailingList(action: Action<MavenPomMailingList>) {
+        mailingLists.add(objects.newInstance(MavenPomMailingList::class.java).also(action::execute))
+    }
 
-    /**
-     * License information
-     */
-    var license: License? = null
+    fun license(action: Action<MavenPomLicense>) {
+        licenses.add(objects.newInstance(MavenPomLicense::class.java).also(action::execute))
+    }
 
-    var inceptionYear: String? = null
+    fun developer(action: Action<MavenPomDeveloper>) {
+        developers.add(objects.newInstance(MavenPomDeveloper::class.java).also(action::execute))
+    }
+
+    fun contributor(action: Action<MavenPomContributor>) {
+        contributors.add(objects.newInstance(MavenPomContributor::class.java).also(action::execute))
+    }
 }

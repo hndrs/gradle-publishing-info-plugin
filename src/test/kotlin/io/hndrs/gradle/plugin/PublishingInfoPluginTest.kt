@@ -1,55 +1,39 @@
 package io.hndrs.gradle.plugin
 
+import io.kotest.assertions.assertSoftly
 import io.kotest.core.spec.style.StringSpec
-import io.mockk.every
-import io.mockk.mockk
-import io.mockk.verify
-import org.gradle.api.Project
-import org.gradle.api.invocation.Gradle
-import org.gradle.api.plugins.ExtensionContainer
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.shouldBe
+import org.gradle.testfixtures.ProjectBuilder
 
 internal class PublishingInfoPluginTest : StringSpec({
-    "applying to the root registers extensions and the publication callback" {
-        val plugin = PublishingInfoPlugin()
-
-        val rootProjectExtensions = mockk<ExtensionContainer>(relaxed = true)
-        val subProjectExtensions = mockk<ExtensionContainer>(relaxed = true)
-
-        val gradleMockk = mockk<Gradle>(relaxed = true) {
-            every { rootProject } returns mockk() {
-                every { extensions } returns rootProjectExtensions
-                every { subprojects } returns setOf(
-                    mockk() {
-                        every { extensions } returns subProjectExtensions
-                    })
-            }
+    "settings metadata is optional" {
+        val info = ProjectBuilder.builder().build().objects.newInstance(PublishingInfoExtension::class.java)
+        assertSoftly(info) {
+            name.orNull.shouldBeNull()
+            description.orNull.shouldBeNull()
+            inceptionYear.orNull.shouldBeNull()
+            url.orNull.shouldBeNull()
+            scm.orNull.shouldBeNull()
+            organization.orNull.shouldBeNull()
+            licenses.get().shouldBeEmpty()
+            developers.get().shouldBeEmpty()
+            contributors.get().shouldBeEmpty()
         }
-
-        val project = mockk<Project>() {
-            every { rootProject } returns this
-            every { gradle } returns gradleMockk
-        }
-
-        plugin.apply(project)
-
-        verify(exactly = 1) { gradleMockk.projectsEvaluated(any<MavenPublicationConfiguration>()) }
-        verify(exactly = 1) { rootProjectExtensions.create("publishingInfo", PublishingInfoExtension::class.java) }
-        verify(exactly = 1) { subProjectExtensions.create("publishingInfo", PublishingInfoExtension::class.java) }
     }
 
-    "applying to a subproject skips publication callback registration" {
-        val plugin = PublishingInfoPlugin()
+    "repeated blocks collect licenses and configure the same organization" {
+        val info = ProjectBuilder.builder().build().objects.newInstance(PublishingInfoExtension::class.java)
+        info.license { name.set("MIT") }
+        info.license { name.set("Apache-2.0") }
+        info.organization { name.set("Example") }
+        info.organization { url.set("https://example.org") }
 
-        val gradleMockk = mockk<Gradle>()
-
-        val project = mockk<Project>() {
-            every { rootProject } returns mockk()
-            every { name } returns "TestSubProject"
-            every { gradle } returns gradleMockk
+        info.licenses.get().map { it.name.get() } shouldBe listOf("MIT", "Apache-2.0")
+        assertSoftly(info.organization.get()) {
+            name.get() shouldBe "Example"
+            url.get() shouldBe "https://example.org"
         }
-
-        plugin.apply(project)
-
-        verify(exactly = 0) { gradleMockk.projectsEvaluated(any<MavenPublicationConfiguration>()) }
     }
 })
