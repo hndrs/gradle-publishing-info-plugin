@@ -7,38 +7,24 @@ import io.hndrs.gradle.plugin.publishingInfo
 
 plugins {
     id("java")
-    kotlin("jvm").version("1.8.21")
     id("maven-publish")
     id("io.hndrs.publishing-info")
 }
 
-
-
 group = "io.hndrs.gradle.sample"
 version = "1.0.0"
-java.sourceCompatibility = JavaVersion.VERSION_11
-java.targetCompatibility = JavaVersion.VERSION_11
-
-repositories {
-    mavenCentral()
-}
-
-val sourcesJarProject by tasks.creating(Jar::class) {
-    dependsOn("classes")
-    archiveClassifier.set("sources")
-    from(sourceSets["main"].allSource)
+java {
+    sourceCompatibility = JavaVersion.VERSION_11
+    targetCompatibility = JavaVersion.VERSION_11
+    withSourcesJar()
 }
 
 publishing {
-    repositories {
-
-    }
     publications {
         create<MavenPublication>(project.name) {
             from(components["java"])
-            artifact(sourcesJarProject)
 
-            groupId = rootProject.group as? String
+            groupId = rootProject.group.toString()
             artifactId = rootProject.name
             version = "${rootProject.version}${project.findProperty("version.appendix") ?: ""}"
         }
@@ -46,7 +32,6 @@ publishing {
 }
 
 publishingInfo {
-    applyFromRoot = true
     name = "Root Project"
     description = "Sample Project to test Publishing Info Plugin"
     inceptionYear = "2021"
@@ -71,24 +56,17 @@ publishingInfo {
 subprojects {
     apply(plugin = "maven-publish")
     apply(plugin = "java")
-    apply(plugin = "io.hndrs.publishing-info")
     java {
         withJavadocJar()
-    }
-
-    val sourcesJarSubProject by tasks.creating(Jar::class) {
-        dependsOn("classes")
-        archiveClassifier.set("sources")
-        from(sourceSets["main"].allSource)
+        withSourcesJar()
     }
 
     publishing {
         publications {
             create<MavenPublication>(project.name) {
                 from(components["java"])
-                artifact(sourcesJarSubProject)
 
-                groupId = rootProject.group as? String
+                groupId = rootProject.group.toString()
                 artifactId = project.name
                 version = "${rootProject.version}"
             }

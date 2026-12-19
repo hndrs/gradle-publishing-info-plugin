@@ -1,22 +1,19 @@
-import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
-
 plugins {
-    id("org.sonarqube").version("4.0.0.2929")
     `kotlin-dsl`
-    `maven-publish`
     jacoco
-    id("java-gradle-plugin")
-    id("com.gradle.plugin-publish").version("1.2.0")
-    kotlin("jvm")
+    alias(libs.plugins.plugin.publish)
+    alias(libs.plugins.sonarqube)
 }
 
 group = "io.hndrs.gradle"
-version = "3.1.0"
+version = "4.0.0"
 
-java.sourceCompatibility = JavaVersion.VERSION_17
-java.targetCompatibility = JavaVersion.VERSION_17
-
-var publishingInfoPlugin: NamedDomainObjectProvider<PluginDeclaration>? = null
+kotlin {
+    jvmToolchain(17)
+    compilerOptions {
+        freeCompilerArgs.add("-Xjsr305=strict")
+    }
+}
 
 repositories {
     mavenCentral()
@@ -38,41 +35,33 @@ gradlePlugin {
         }
     }
 }
+
 dependencies {
-    testImplementation(platform("org.junit:junit-bom:5.9.3"))
-    testImplementation("org.junit.jupiter:junit-jupiter")
-    testImplementation("io.mockk:mockk:1.13.5")
-    testImplementation(group = "io.kotest", name = "kotest-assertions-core", version = "5.6.2")
+    testImplementation(platform(libs.junit.bom))
+    testImplementation(libs.junit.jupiter)
+    testRuntimeOnly(libs.junit.platform.launcher)
+    testImplementation(libs.mockk)
 }
 
-sonarqube {
+tasks.test {
+    useJUnitPlatform()
+}
+
+jacoco {
+    toolVersion = libs.versions.jacoco.get()
+}
+
+tasks.jacocoTestReport {
+    reports {
+        xml.required.set(true)
+    }
+}
+
+sonar {
     properties {
         property("sonar.projectKey", "hndrs_gradle-publishing-info-plugin")
         property("sonar.organization", "hndrs")
         property("sonar.host.url", "https://sonarcloud.io")
         property("sonar.exclusions", "**/sample/**")
     }
-}
-
-configure<JacocoPluginExtension> {
-    toolVersion = "0.8.9"
-}
-tasks.withType<JacocoReport> {
-    reports {
-        xml.apply {
-            this.required.set(true)
-        }
-
-    }
-}
-
-tasks.withType<KotlinCompile> {
-    kotlinOptions {
-        freeCompilerArgs = listOf("-Xjsr305=strict")
-        jvmTarget = "17"
-    }
-}
-
-tasks.withType<Test> {
-    useJUnitPlatform()
 }
