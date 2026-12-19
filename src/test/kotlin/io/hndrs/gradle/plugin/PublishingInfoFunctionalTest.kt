@@ -7,8 +7,6 @@ import io.kotest.matchers.string.shouldContain
 import org.gradle.testkit.runner.GradleRunner
 import org.w3c.dom.Document
 import java.io.File
-import javax.xml.parsers.DocumentBuilderFactory
-import javax.xml.xpath.XPathFactory
 import kotlin.io.path.createTempDirectory
 
 internal class PublishingInfoFunctionalTest : StringSpec({
@@ -202,14 +200,6 @@ private fun File.runner(vararg tasks: String, isolated: Boolean = true): GradleR
     .withPluginClasspath()
     .apply { System.getProperty("testGradleVersion")?.let { withGradleVersion(it) } }
     .withArguments(*tasks, "-Dorg.gradle.unsafe.isolated-projects=$isolated", "--configuration-cache", "--stacktrace")
-
-private fun File.pom(publication: String): Document =
-    DocumentBuilderFactory.newInstance().apply {
-        setFeature("http://apache.org/xml/features/disallow-doctype-decl", true)
-    }.newDocumentBuilder().parse(resolve("build/publications/$publication/pom-default.xml"))
-
-private fun Document.value(expression: String): String =
-    XPathFactory.newInstance().newXPath().evaluate(expression, documentElement)
 
 private fun Document.checkSampleMetadata(expectedName: String) {
     val repository = "https://github.com/hndrs/gradle-publishing-info-plugin"
