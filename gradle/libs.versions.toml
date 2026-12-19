@@ -1,0 +1,16 @@
+[versions]
+plugin-publish = "2.2.1"
+sonarqube = "7.6.0.18749"
+jacoco = "0.8.16"
+junit = "6.1.3"
+mockk = "1.14.13"
+
+[libraries]
+junit-bom = { module = "org.junit:junit-bom", version.ref = "junit" }
+junit-jupiter = { module = "org.junit.jupiter:junit-jupiter" }
+junit-platform-launcher = { module = "org.junit.platform:junit-platform-launcher" }
+mockk = { module = "io.mockk:mockk", version.ref = "mockk" }
+
+[plugins]
+plugin-publish = { id = "com.gradle.plugin-publish", version.ref = "plugin-publish" }
+sonarqube = { id = "org.sonarqube", version.ref = "sonarqube" }
