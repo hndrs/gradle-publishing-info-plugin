@@ -24,7 +24,10 @@ jobs:
           java-version: 17
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
 
-      - name: Build, test and generate coverage
+      - name: Test plugin with Gradle 9.0.0
+        run: ./gradlew test --tests '*FunctionalTest' -PtestGradleVersion=9.0.0
+
+      - name: Build, test with the wrapper version and generate coverage
         run: ./gradlew build jacocoTestReport
 
       - name: Analyze with SonarQube when credentials are available
@@ -35,21 +38,3 @@ jobs:
           if [[ -n "$SONAR_TOKEN" ]]; then
             ./gradlew sonar
           fi
-
-  integration:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with:
-          distribution: temurin
-          java-version: 17
-      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
-
-      - name: Build sample and generate Maven POMs
-        working-directory: sample
-        run: |
-          ./gradlew --build-cache --configuration-cache build \
-            generatePomFileForSamplePublication \
-            generatePomFileForSubproject1Publication \
-            generatePomFileForSubproject2Publication
