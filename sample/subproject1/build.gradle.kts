@@ -5,6 +5,8 @@ plugins {
 
 group = "io.hndrs.gradle.sample"
 version = "1.0.0"
+description = "Sample module: $name"
+
 java {
     withJavadocJar()
     withSourcesJar()
@@ -16,9 +18,4 @@ publishing {
             from(components["java"])
         }
     }
-}
-
-publishingInfo {
-    applyFromRoot = true
-    name = "SubProject1"
 }

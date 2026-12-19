@@ -1,54 +1,62 @@
 package io.hndrs.gradle.plugin
 
-import org.gradle.api.provider.Provider
 import org.gradle.api.publish.maven.MavenPom
 
-internal fun MavenPom.configureMetadata(info: PublishingInfoExtension, shared: PublishingInfoExtension?) {
-    name.convention(info.name.withFallback(shared?.name))
-    description.convention(info.description.withFallback(shared?.description))
-    url.convention(info.url.withFallback(shared?.url))
-    inceptionYear.convention(info.inceptionYear.withFallback(shared?.inceptionYear))
+internal fun MavenPom.configureMetadata(defaults: PublishingInfoExtension) {
+    url.convention(defaults.url)
+    inceptionYear.convention(defaults.inceptionYear)
 
-    (info.organization.orNull ?: shared?.organization?.orNull)?.let { org ->
+    defaults.organization.orNull?.let { org ->
         organization {
             name.convention(org.name)
             url.convention(org.url)
         }
     }
-    (info.scm.orNull ?: shared?.scm?.orNull)?.let { source ->
+    defaults.scm.orNull?.let { source ->
         scm {
             connection.convention(source.connection)
+            developerConnection.convention(source.developerConnection)
             url.convention(source.url)
+            tag.convention(source.tag)
         }
     }
-    (info.license.orNull ?: shared?.license?.orNull)?.let { entry ->
-        licenses {
+    licenses {
+        for (entry in defaults.licenses.get()) {
             license {
                 name.set(entry.name)
                 url.set(entry.url)
+                distribution.set(entry.distribution)
+                comments.set(entry.comments)
             }
         }
     }
     developers {
-        for (person in shared?.developers?.get().orEmpty() + info.developers.get()) {
+        for (person in defaults.developers.get()) {
             developer {
                 id.set(person.id)
                 name.set(person.name)
                 email.set(person.email)
+                url.set(person.url)
+                organization.set(person.organization)
+                organizationUrl.set(person.organizationUrl)
+                roles.set(person.roles)
+                timezone.set(person.timezone)
+                properties.set(person.properties)
             }
         }
     }
     contributors {
-        for (person in shared?.contributers?.get().orEmpty() + info.contributers.get()) {
+        for (person in defaults.contributors.get()) {
             contributor {
                 name.set(person.name)
                 email.set(person.email)
                 url.set(person.url)
+                organization.set(person.organization)
+                organizationUrl.set(person.organizationUrl)
+                roles.set(person.roles)
+                timezone.set(person.timezone)
+                properties.set(person.properties)
             }
         }
     }
 }
-
-private fun <T : Any> Provider<T>.withFallback(
-    fallback: Provider<T>?
-) = if (fallback == null) this else orElse(fallback)

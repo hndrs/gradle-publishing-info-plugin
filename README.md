@@ -5,61 +5,86 @@
 
 # Gradle Publishing Info
 
-This is a small helper plugin to add meta information to maven publications.
+Declare shared metadata once in settings. Gradle Publishing Info applies it to every
+Maven publication in the build, including publications registered by other plugins.
 
-## Migrating to 4.0.0 (unreleased)
+## 4.0.0 (unreleased)
 
-For a standalone build, keep the plugin and `publishingInfo` in the same project.
-Applying the plugin in a project now configures only that project.
-
-For a multi-project build, move the plugin declaration and shared metadata from
-the root build script to `settings.gradle.kts`. Gradle gives each project its own
-copy of these defaults, so projects can be configured in isolation.
+Apply the plugin in `settings.gradle.kts` for both single-project and multi-project
+builds. Only include the fields you want to share.
 
 ```kotlin
-// settings.gradle.kts
 plugins {
     id("io.hndrs.publishing-info") version "4.0.0"
 }
 
-include("library")
-
 publishingInfo {
-    url = "https://example.org/library"
+    url = "https://github.com/example/library"
     inceptionYear = "2021"
+    organization {
+        name = "Example"
+        url = "https://example.org"
+    }
+    license {
+        name = "MIT License"
+        url = "https://opensource.org/licenses/MIT"
+    }
+    developer {
+        id = "maintainer"
+        name = "Project Maintainer"
+    }
+    contributor {
+        name = "Project Contributor"
+    }
+    scm {
+        url = "https://github.com/example/library"
+        connection = "scm:git:https://github.com/example/library.git"
+        developerConnection = "scm:git:ssh://git@github.com/example/library.git"
+    }
 }
 ```
 
-The root project uses settings defaults automatically. Each subproject opts in
-with `applyFromRoot`. Keep publication setup in the project that owns it.
+Keep your existing publication setup. The plugin reacts to `maven-publish` in
+each project. It does not create publications, configure repositories or publish
+artifacts. Each included build has its own settings.
+
+### Defaults and overrides
+
+By default, the POM name and description come from the project. Set `name` or
+`description` in settings to share a value across publications. Explicit values
+on a publication take precedence. For example, in a module's `build.gradle.kts`:
 
 ```kotlin
-// library/build.gradle.kts
 plugins {
     java
     `maven-publish`
 }
 
+description = "Core library"
+
 publishing {
     publications.create<MavenPublication>("library") {
         from(components["java"])
+        pom {
+            name = "Example Core"
+        }
     }
-}
-
-publishingInfo {
-    applyFromRoot = true
-    name = "Library"
-    description = providers.gradleProperty("libraryDescription")
 }
 ```
 
-Remove imports of `io.hndrs.gradle.plugin.publishingInfo`. Gradle generates the
-accessor. Extension fields now use `Property` and `ListProperty`. Kotlin DSL
-assignment still works. Use `.get()` or `.orNull` when reading values.
+Repeat `license`, `developer` or `contributor` to add entries. Gradle combines
+these lists with entries added in individual publications. Declare each entry
+only once to avoid duplicates. Only share licenses that apply to every module.
 
-Local metadata overrides settings defaults, including the license. Developer
-and contributor lists combine shared entries followed by local entries.
-Explicit POM name, description, URL and inception year take precedence.
+### Migrating from 3.x
+
+- Move the plugin declaration and shared `publishingInfo` block to settings.
+- Remove project-level `publishingInfo` blocks, imports and `applyFromRoot`.
+  Move module-specific values into the project's description or a publication's POM.
+- Replace data class constructors and lists with nested blocks as shown above.
+  The old `contributers` list becomes one `contributor` block per person.
+
+See the [sample build](sample/settings.gradle.kts) for a working multi-project example.
 
 ## Using the Plugin (3.1.0)
 

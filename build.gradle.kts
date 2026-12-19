@@ -30,7 +30,7 @@ gradlePlugin {
             id = "io.hndrs.publishing-info"
             displayName = "Gradle Publishing Info plugin"
             implementationClass = "io.hndrs.gradle.plugin.PublishingInfoPlugin"
-            description = "Simplifies adding publishing meta data to maven publications"
+            description = "Applies shared POM metadata from Gradle settings to every Maven publication"
             tags.set(tagList)
         }
     }

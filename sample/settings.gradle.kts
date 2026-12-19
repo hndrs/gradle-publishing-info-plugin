@@ -1,9 +1,3 @@
-import io.hndrs.gradle.plugin.Contributor
-import io.hndrs.gradle.plugin.Developer
-import io.hndrs.gradle.plugin.License
-import io.hndrs.gradle.plugin.Organization
-import io.hndrs.gradle.plugin.Scm
-
 pluginManagement {
     includeBuild("../")
 }
@@ -16,23 +10,27 @@ rootProject.name = "sample"
 include("subproject1", "subproject2")
 
 publishingInfo {
-    name = "Root Project"
-    description = "Sample Project to test Publishing Info Plugin"
-    inceptionYear = "2021"
     url = "https://github.com/hndrs/gradle-publishing-info-plugin"
-    license = License(
-        "https://github.com/hndrs/gradle-publishing-info-plugin/blob/main/LICENSE",
-        "MIT License"
-    )
-    developers = listOf(
-        Developer("marvinschramm", "Maintainers Name", "maintainer@email.com")
-    )
-    contributers = listOf(
-        Contributor("Contributer Name", "contributers email")
-    )
-    organization = Organization("Your Org", "https://yourdomain.com")
-    scm = Scm(
-        "scm:git:git://github.com/hndrs/gradle-publishing-info-plugin",
-        "https://github.com/hndrs/gradle-publishing-info-plugin"
-    )
+    inceptionYear = "2021"
+    license {
+        name = "MIT License"
+        url = "https://github.com/hndrs/gradle-publishing-info-plugin/blob/main/LICENSE"
+    }
+    developer {
+        id = "marvinschramm"
+        name = "Maintainers Name"
+        email = "maintainer@email.com"
+    }
+    contributor {
+        name = "Contributor Name"
+        email = "contributor@example.org"
+    }
+    organization {
+        name = "Your Org"
+        url = "https://yourdomain.com"
+    }
+    scm {
+        connection = "scm:git:git://github.com/hndrs/gradle-publishing-info-plugin"
+        url = "https://github.com/hndrs/gradle-publishing-info-plugin"
+    }
 }
