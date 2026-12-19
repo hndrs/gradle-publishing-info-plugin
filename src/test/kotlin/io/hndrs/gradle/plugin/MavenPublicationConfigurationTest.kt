@@ -1,6 +1,6 @@
 package io.hndrs.gradle.plugin
 
-import io.kotest.core.spec.style.FunSpec
+import io.kotest.core.spec.style.StringSpec
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
@@ -20,8 +20,8 @@ import org.gradle.api.publish.maven.MavenPomOrganization
 import org.gradle.api.publish.maven.MavenPomScm
 import org.gradle.api.publish.maven.MavenPublication
 
-internal class MavenPublicationConfigurationTest : FunSpec({
-    test("skips projects without publications") {
+internal class MavenPublicationConfigurationTest : StringSpec({
+    "skips projects without publications" {
         val mavenPublicationConfiguration = MavenPublicationConfiguration()
 
         val gradle = mockk<Gradle>() {
@@ -52,7 +52,7 @@ internal class MavenPublicationConfigurationTest : FunSpec({
         verify(exactly = 0) { subProjectExtensions.findByType(PublishingInfoExtension::class.java) }
     }
 
-    test("skips projects without the Maven Publish plugin") {
+    "skips projects without the Maven Publish plugin" {
         val mavenPublicationConfiguration = MavenPublicationConfiguration()
 
         val gradle = mockk<Gradle>() {
@@ -78,7 +78,7 @@ internal class MavenPublicationConfigurationTest : FunSpec({
         verify(exactly = 0) { subProjectExtensions.findByType(PublishingInfoExtension::class.java) }
     }
 
-    test("leaves POM names untouched when no metadata is configured") {
+    "leaves POM names untouched when no metadata is configured" {
         val mavenPublicationConfiguration = MavenPublicationConfiguration()
         val rootPom = mockk<MavenPom>(relaxed = true)
         val subprojectPom = mockk<MavenPom>(relaxed = true)
@@ -90,7 +90,7 @@ internal class MavenPublicationConfigurationTest : FunSpec({
         verify(exactly = 0) { subprojectPom.name.set(any<String>()) }
     }
 
-    test("applies configured metadata to the Maven POM") {
+    "applies configured metadata to the Maven POM" {
         val mavenPublicationConfiguration = MavenPublicationConfiguration()
 
         val mavenPomDeveloperSpecSlot = slot<Action<MavenPomDeveloperSpec>>()

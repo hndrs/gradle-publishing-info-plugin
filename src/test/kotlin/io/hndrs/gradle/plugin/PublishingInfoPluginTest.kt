@@ -1,6 +1,6 @@
 package io.hndrs.gradle.plugin
 
-import io.kotest.core.spec.style.FunSpec
+import io.kotest.core.spec.style.StringSpec
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -8,8 +8,8 @@ import org.gradle.api.Project
 import org.gradle.api.invocation.Gradle
 import org.gradle.api.plugins.ExtensionContainer
 
-internal class PublishingInfoPluginTest : FunSpec({
-    test("applying to the root registers extensions and the publication callback") {
+internal class PublishingInfoPluginTest : StringSpec({
+    "applying to the root registers extensions and the publication callback" {
         val plugin = PublishingInfoPlugin()
 
         val rootProjectExtensions = mockk<ExtensionContainer>(relaxed = true)
@@ -37,7 +37,7 @@ internal class PublishingInfoPluginTest : FunSpec({
         verify(exactly = 1) { subProjectExtensions.create("publishingInfo", PublishingInfoExtension::class.java) }
     }
 
-    test("applying to a subproject skips publication callback registration") {
+    "applying to a subproject skips publication callback registration" {
         val plugin = PublishingInfoPlugin()
 
         val gradleMockk = mockk<Gradle>()
