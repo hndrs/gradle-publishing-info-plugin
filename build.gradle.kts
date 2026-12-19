@@ -42,8 +42,18 @@ dependencies {
     testImplementation(libs.mockk)
 }
 
+tasks.processTestResources {
+    from("sample") {
+        into("sample")
+        include("settings.gradle.kts", "build.gradle.kts", "*/build.gradle.kts", "**/src/main/java/**/*.java")
+    }
+}
+
 tasks.test {
     useJUnitPlatform()
+    providers.gradleProperty("testGradleVersion").orNull?.let {
+        systemProperty("testGradleVersion", it)
+    }
 }
 
 jacoco {
