@@ -7,7 +7,61 @@
 
 This is a small helper plugin to add meta information to maven publications.
 
-## Using the Plugin
+## Migrating to 4.0.0 (unreleased)
+
+For a standalone build, keep the plugin and `publishingInfo` in the same project.
+Applying the plugin in a project now configures only that project.
+
+For a multi-project build, move the plugin declaration and shared metadata from
+the root build script to `settings.gradle.kts`. Gradle gives each project its own
+copy of these defaults, so projects can be configured in isolation.
+
+```kotlin
+// settings.gradle.kts
+plugins {
+    id("io.hndrs.publishing-info") version "4.0.0"
+}
+
+include("library")
+
+publishingInfo {
+    url = "https://example.org/library"
+    inceptionYear = "2021"
+}
+```
+
+The root project uses settings defaults automatically. Each subproject opts in
+with `applyFromRoot`. Keep publication setup in the project that owns it.
+
+```kotlin
+// library/build.gradle.kts
+plugins {
+    java
+    `maven-publish`
+}
+
+publishing {
+    publications.create<MavenPublication>("library") {
+        from(components["java"])
+    }
+}
+
+publishingInfo {
+    applyFromRoot = true
+    name = "Library"
+    description = providers.gradleProperty("libraryDescription")
+}
+```
+
+Remove imports of `io.hndrs.gradle.plugin.publishingInfo`. Gradle generates the
+accessor. Extension fields now use `Property` and `ListProperty`. Kotlin DSL
+assignment still works. Use `.get()` or `.orNull` when reading values.
+
+Local metadata overrides settings defaults, including the license. Developer
+and contributor lists combine shared entries followed by local entries.
+Explicit POM name, description, URL and inception year take precedence.
+
+## Using the Plugin (3.1.0)
 
 Add the following dependency to your plugin block in your rootProject
 

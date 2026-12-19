@@ -1,108 +1,54 @@
 package io.hndrs.gradle.plugin
 
-import org.gradle.api.Action
-import org.gradle.api.Project
-import org.gradle.api.invocation.Gradle
-import org.gradle.api.publish.PublishingExtension
-import org.gradle.api.publish.maven.MavenPublication
+import org.gradle.api.provider.Provider
+import org.gradle.api.publish.maven.MavenPom
 
+internal fun MavenPom.configureMetadata(info: PublishingInfoExtension, shared: PublishingInfoExtension?) {
+    name.convention(info.name.withFallback(shared?.name))
+    description.convention(info.description.withFallback(shared?.description))
+    url.convention(info.url.withFallback(shared?.url))
+    inceptionYear.convention(info.inceptionYear.withFallback(shared?.inceptionYear))
 
-class MavenPublicationConfiguration:Action<Gradle>  {
-
-    override fun execute(gradle: Gradle) {
-        findMavenPublications(gradle.rootProject)
-            .forEach { publication ->
-                getPublishingInfoExtension(gradle.rootProject)?.let {
-                    if (it.applyFromRoot) {
-                        Logger.warn(
-                            "applyFromRoot=true has no effect when configured on the RootProject.\n" +
-                                    "To remove this warning remove the applyFromRoot setting " +
-                                    "on the rootProject publishingInfo"
-                        )
-                    }
-                    Logger.info("Applying publishing info to publication: {}", publication.name)
-                    applyPublishingDetails(publication, it)
-                }
-            }
-
-        gradle.rootProject.subprojects.forEach { subProject ->
-            findMavenPublications(subProject).forEach { publication ->
-                getPublishingInfoExtension(subProject)?.let {
-                    if (it.applyFromRoot) {
-                        Logger.info("Applying publishing info from RootProject to publication: {}", publication.name)
-                        getPublishingInfoExtension(gradle.rootProject)?.let { applyPublishingDetails(publication, it) }
-                    }
-                    Logger.info("Applying publishing info to publication: {}", publication.name)
-                    applyPublishingDetails(publication, it)
-                }
+    (info.organization.orNull ?: shared?.organization?.orNull)?.let { org ->
+        organization {
+            name.convention(org.name)
+            url.convention(org.url)
+        }
+    }
+    (info.scm.orNull ?: shared?.scm?.orNull)?.let { source ->
+        scm {
+            connection.convention(source.connection)
+            url.convention(source.url)
+        }
+    }
+    (info.license.orNull ?: shared?.license?.orNull)?.let { entry ->
+        licenses {
+            license {
+                name.set(entry.name)
+                url.set(entry.url)
             }
         }
     }
-
-    private fun applyPublishingDetails(mavenPublication: MavenPublication, extension: PublishingInfoExtension) {
-        mavenPublication.pom.apply {
-            extension.name?.let {
-                name.set(it)
+    developers {
+        for (person in shared?.developers?.get().orEmpty() + info.developers.get()) {
+            developer {
+                id.set(person.id)
+                name.set(person.name)
+                email.set(person.email)
             }
-            extension.description?.let {
-                description.set(it)
-            }
-            extension.url?.let {
-                url.set(it)
-            }
-            extension.inceptionYear?.let {
-                inceptionYear.set(it)
-            }
-            extension.organization?.let {
-                this.organization {
-                    name.set(it.name)
-                    url.set(it.url)
-                }
-            }
-            this.developers {
-                extension.developers.forEach {
-                    this.developer {
-                        id.set(it.id)
-                        name.set(it.name)
-                        email.set(it.email)
-                    }
-                }
-            }
-            this.contributors {
-                extension.contributers.forEach {
-                    this.contributor {
-                        name.set(it.name)
-                        email.set(it.email)
-                        url.set(it.url)
-                    }
-                }
-            }
-            extension.scm?.let {
-                this.scm {
-                    connection.set(it.connection)
-                    url.set(it.url)
-                }
-            }
-            extension.license?.let {
-                this.licenses {
-                    this.license {
-                        name.set(it.name)
-                        url.set(it.url)
-
-                    }
-                }
-            }
-
         }
     }
-
-    private fun findMavenPublications(project: Project): List<MavenPublication> {
-        return project.extensions.findByType(PublishingExtension::class.java)?.publications
-            ?.filter { it is MavenPublication }
-            ?.map { it as MavenPublication }.orEmpty()
-    }
-
-    private fun getPublishingInfoExtension(project: Project): PublishingInfoExtension? {
-        return project.extensions.findByType(PublishingInfoExtension::class.java)
+    contributors {
+        for (person in shared?.contributers?.get().orEmpty() + info.contributers.get()) {
+            contributor {
+                name.set(person.name)
+                email.set(person.email)
+                url.set(person.url)
+            }
+        }
     }
 }
+
+private fun <T : Any> Provider<T>.withFallback(
+    fallback: Provider<T>?
+) = if (fallback == null) this else orElse(fallback)

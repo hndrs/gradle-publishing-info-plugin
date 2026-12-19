@@ -34,7 +34,7 @@ internal class PublishingInfoFunctionalTest : StringSpec({
                 """.trimIndent()
             )
 
-            runner("generatePomFileForFirstPublication", "generatePomFileForSecondPublication").build()
+            runner("generatePomFileForFirstPublication", "generatePomFileForSecondPublication", isolated = false).build()
 
             for (publication in listOf("first", "second")) {
                 assertSoftly(pom(publication)) {
@@ -46,7 +46,7 @@ internal class PublishingInfoFunctionalTest : StringSpec({
         }
     }
 
-    "the sample inherits root metadata and overrides names even after configuration cache reuse" {
+    "the isolated sample inherits settings metadata and overrides names even after configuration cache reuse" {
         withProject {
             copySample()
             val build = runner(
@@ -68,13 +68,46 @@ internal class PublishingInfoFunctionalTest : StringSpec({
         }
     }
 
+    "shared defaults work without a root publication and respect local and publication overrides" {
+        withProject {
+            copySample()
+            resolve("build.gradle.kts").writeText("")
+            resolve("subproject2/build.gradle.kts").writeText("plugins { `maven-publish` }")
+            resolve("subproject1/build.gradle.kts").writeText(
+                """
+                import io.hndrs.gradle.plugin.License
+
+                plugins { `maven-publish` }
+                publishingInfo {
+                    applyFromRoot = true
+                    name = "Local"
+                    description = providers.provider { "Local description" }
+                    license = License("https://example.org/license", "Local license")
+                }
+                publishing.publications.register<MavenPublication>("library") {
+                    pom.name.set("Publication")
+                }
+                """.trimIndent()
+            )
+
+            runner("help", ":subproject1:generatePomFileForLibraryPublication").build()
+            assertSoftly(resolve("subproject1").pom("library")) {
+                value("name") shouldBe "Publication"
+                value("description") shouldBe "Local description"
+                value("inceptionYear") shouldBe "2021"
+                value("count(licenses/license)") shouldBe "1"
+                value("licenses/license/name") shouldBe "Local license"
+            }
+        }
+    }
+
     "a subproject without applyFromRoot keeps only its own metadata" {
         withProject {
             copySample()
             resolve("subproject1/build.gradle.kts").writeText(
                 """
-                import io.hndrs.gradle.plugin.publishingInfo
-
+                plugins { `maven-publish` }
+                publishing.publications.create<MavenPublication>("subproject1")
                 publishingInfo { name = "Independent" }
                 """.trimIndent()
             )
@@ -105,11 +138,11 @@ private fun File.copySample() {
     settings.writeText(settings.readText().replace("""includeBuild("../")""", ""))
 }
 
-private fun File.runner(vararg tasks: String): GradleRunner = GradleRunner.create()
+private fun File.runner(vararg tasks: String, isolated: Boolean = true): GradleRunner = GradleRunner.create()
     .withProjectDir(this)
     .withPluginClasspath()
     .apply { System.getProperty("testGradleVersion")?.let { withGradleVersion(it) } }
-    .withArguments(*tasks, "--configuration-cache", "--stacktrace")
+    .withArguments(*tasks, "-Dorg.gradle.unsafe.isolated-projects=$isolated", "--configuration-cache", "--stacktrace")
 
 private fun File.pom(publication: String): Document =
     DocumentBuilderFactory.newInstance().apply {

@@ -1,55 +1,55 @@
 package io.hndrs.gradle.plugin
 
+import io.kotest.assertions.assertSoftly
 import io.kotest.core.spec.style.StringSpec
-import io.mockk.every
-import io.mockk.mockk
-import io.mockk.verify
-import org.gradle.api.Project
-import org.gradle.api.invocation.Gradle
-import org.gradle.api.plugins.ExtensionContainer
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.shouldBe
+import org.gradle.api.publish.PublishingExtension
+import org.gradle.api.publish.maven.MavenPublication
+import org.gradle.testfixtures.ProjectBuilder
 
 internal class PublishingInfoPluginTest : StringSpec({
-    "applying to the root registers extensions and the publication callback" {
-        val plugin = PublishingInfoPlugin()
+    "applying the project plugin leaves other projects and publishing plugins alone" {
+        val root = ProjectBuilder.builder().build()
+        val child = ProjectBuilder.builder().withParent(root).build()
+        child.pluginManager.apply(PublishingInfoPlugin::class.java)
 
-        val rootProjectExtensions = mockk<ExtensionContainer>(relaxed = true)
-        val subProjectExtensions = mockk<ExtensionContainer>(relaxed = true)
-
-        val gradleMockk = mockk<Gradle>(relaxed = true) {
-            every { rootProject } returns mockk() {
-                every { extensions } returns rootProjectExtensions
-                every { subprojects } returns setOf(
-                    mockk() {
-                        every { extensions } returns subProjectExtensions
-                    })
-            }
+        root.extensions.findByType(PublishingInfoExtension::class.java).shouldBeNull()
+        child.extensions.findByType(PublishingExtension::class.java).shouldBeNull()
+        assertSoftly(child.extensions.getByType(PublishingInfoExtension::class.java)) {
+            applyFromRoot.get() shouldBe false
+            inceptionYear.orNull.shouldBeNull()
+            description.orNull.shouldBeNull()
+            license.orNull.shouldBeNull()
+            name.orNull.shouldBeNull()
+            scm.orNull.shouldBeNull()
+            url.orNull.shouldBeNull()
+            organization.orNull.shouldBeNull()
+            developers.get().shouldBeEmpty()
+            contributers.get().shouldBeEmpty()
         }
-
-        val project = mockk<Project>() {
-            every { rootProject } returns this
-            every { gradle } returns gradleMockk
-        }
-
-        plugin.apply(project)
-
-        verify(exactly = 1) { gradleMockk.projectsEvaluated(any<MavenPublicationConfiguration>()) }
-        verify(exactly = 1) { rootProjectExtensions.create("publishingInfo", PublishingInfoExtension::class.java) }
-        verify(exactly = 1) { subProjectExtensions.create("publishingInfo", PublishingInfoExtension::class.java) }
     }
 
-    "applying to a subproject skips publication callback registration" {
-        val plugin = PublishingInfoPlugin()
+    "publication values take priority over lazy local and shared defaults" {
+        val project = ProjectBuilder.builder().build()
+        project.pluginManager.apply("maven-publish")
+        val pom = project.extensions.getByType(PublishingExtension::class.java)
+            .publications.create("library", MavenPublication::class.java).pom
+        val local = project.objects.newInstance(PublishingInfoExtension::class.java)
+        val shared = project.objects.newInstance(PublishingInfoExtension::class.java)
+        pom.name.set("Publication")
+        pom.configureMetadata(local, shared)
 
-        val gradleMockk = mockk<Gradle>()
-
-        val project = mockk<Project>() {
-            every { rootProject } returns mockk()
-            every { name } returns "TestSubProject"
-            every { gradle } returns gradleMockk
+        shared.description.set("Shared description")
+        shared.url.set("https://example.org")
+        local.name.set("Local name")
+        local.description.set("Local description")
+        assertSoftly(pom) {
+            name.get() shouldBe "Publication"
+            description.get() shouldBe "Local description"
+            url.get() shouldBe "https://example.org"
+            inceptionYear.orNull.shouldBeNull()
         }
-
-        plugin.apply(project)
-
-        verify(exactly = 0) { gradleMockk.projectsEvaluated(any<MavenPublicationConfiguration>()) }
     }
 })

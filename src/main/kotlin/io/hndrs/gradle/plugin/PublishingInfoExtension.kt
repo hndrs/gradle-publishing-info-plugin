@@ -1,54 +1,24 @@
 package io.hndrs.gradle.plugin
 
-open class PublishingInfoExtension {
+import org.gradle.api.provider.ListProperty
+import org.gradle.api.provider.Property
 
-    /**
-     * Applies information from rootProject
-     * Notes:
-     * - has no effect on rootProject
-     * - applies but DOES NOT override
-     */
-    var applyFromRoot: Boolean = false
+abstract class PublishingInfoExtension {
+    internal var sharedDefaults: PublishingInfoExtension? = null
 
-    /**
-     * Name of the project
-     */
-    var name: String? = null
+    /** Opt in to the shared metadata declared in settings. */
+    abstract val applyFromRoot: Property<Boolean>
+    abstract val name: Property<String>
+    abstract val description: Property<String>
+    abstract val url: Property<String>
+    abstract val inceptionYear: Property<String>
+    abstract val organization: Property<Organization>
+    abstract val scm: Property<Scm>
+    abstract val developers: ListProperty<Developer>
+    abstract val contributers: ListProperty<Contributor>
+    abstract val license: Property<License>
 
-    /**
-     * Description of the project
-     */
-    var description: String? = null
-
-    /**
-     * Url of this project
-     */
-    var url: String? = null
-
-    /**
-     * Organisational information
-     */
-    var organization: Organization? = null
-
-    /**
-     * SCM information
-     */
-    var scm: Scm? = null
-
-    /**
-     * List of developers
-     */
-    var developers: List<Developer> = listOf()
-
-    /**
-     * List of contributers
-     */
-    var contributers: List<Contributor> = listOf()
-
-    /**
-     * License information
-     */
-    var license: License? = null
-
-    var inceptionYear: String? = null
+    init {
+        applyFromRoot.convention(false)
+    }
 }
