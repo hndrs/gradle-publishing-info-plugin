@@ -1,5 +1,6 @@
 package io.hndrs.gradle.plugin
 
+import io.kotest.core.spec.style.FunSpec
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
@@ -18,12 +19,9 @@ import org.gradle.api.publish.maven.MavenPomLicenseSpec
 import org.gradle.api.publish.maven.MavenPomOrganization
 import org.gradle.api.publish.maven.MavenPomScm
 import org.gradle.api.publish.maven.MavenPublication
-import org.junit.jupiter.api.Test
 
-internal class MavenPublicationConfigurationTest {
-
-    @Test
-    fun projectsWithoutPublications() {
+internal class MavenPublicationConfigurationTest : FunSpec({
+    test("skips projects without publications") {
         val mavenPublicationConfiguration = MavenPublicationConfiguration()
 
         val gradle = mockk<Gradle>() {
@@ -54,8 +52,7 @@ internal class MavenPublicationConfigurationTest {
         verify(exactly = 0) { subProjectExtensions.findByType(PublishingInfoExtension::class.java) }
     }
 
-    @Test
-    fun projectsWithoutMavenPublish() {
+    test("skips projects without the Maven Publish plugin") {
         val mavenPublicationConfiguration = MavenPublicationConfiguration()
 
         val gradle = mockk<Gradle>() {
@@ -81,38 +78,36 @@ internal class MavenPublicationConfigurationTest {
         verify(exactly = 0) { subProjectExtensions.findByType(PublishingInfoExtension::class.java) }
     }
 
-    @Test
-    fun projectsEvaluated() {
+    test("leaves POM names untouched when no metadata is configured") {
         val mavenPublicationConfiguration = MavenPublicationConfiguration()
-        val gradle = mockkGradle(PublishingInfoExtension(), mockk(relaxed = true), mockk(relaxed = true))
+        val rootPom = mockk<MavenPom>(relaxed = true)
+        val subprojectPom = mockk<MavenPom>(relaxed = true)
+        val gradle = mockkGradle(PublishingInfoExtension(), rootPom, subprojectPom)
+
         mavenPublicationConfiguration.execute(gradle)
+
+        verify(exactly = 0) { rootPom.name.set(any<String>()) }
+        verify(exactly = 0) { subprojectPom.name.set(any<String>()) }
     }
 
-    @Test
-    fun projectsEvaluatedWithData() {
+    test("applies configured metadata to the Maven POM") {
         val mavenPublicationConfiguration = MavenPublicationConfiguration()
 
-
-        // Mock Developer setup
         val mavenPomDeveloperSpecSlot = slot<Action<MavenPomDeveloperSpec>>()
         val mavenPomDeveloperSlot = slot<Action<MavenPomDeveloper>>()
         val mavenPomDeveloperSpec = mockk<MavenPomDeveloperSpec>(relaxed = true) {
             every { developer(capture(mavenPomDeveloperSlot)) } returns mockk()
         }
 
-        // Mock Developer setup
         val mavenPomContributorSpecSlot = slot<Action<MavenPomContributorSpec>>()
         val mavenPomContributorSlot = slot<Action<MavenPomContributor>>()
         val mavenPomContributorSpec = mockk<MavenPomContributorSpec>(relaxed = true) {
             every { contributor(capture(mavenPomContributorSlot)) } returns mockk()
         }
 
-        // Mokc Organisation setup
         val mavenPomOrganizationSlot = slot<Action<MavenPomOrganization>>()
 
-        // Mock SCM setup
         val mavenPomScmSlot = slot<Action<MavenPomScm>>()
-        // Mock License setup
         val mavenPomLicenseSpecSlot = slot<Action<MavenPomLicenseSpec>>()
         val mavenPomLicenseSlot = slot<Action<MavenPomLicense>>()
         val mavenPomLicenseSpec = mockk<MavenPomLicenseSpec>() {
@@ -127,98 +122,97 @@ internal class MavenPublicationConfigurationTest {
             every { licenses(capture(mavenPomLicenseSpecSlot)) } returns mockk()
         }
 
-
         val subProjectPom = mockk<MavenPom>(relaxed = true)
-        val gradle = mockkGradle(testPublishingInfo(), rootProjectPom, subProjectPom)
+        val info = testPublishingInfo()
+        val gradle = mockkGradle(info, rootProjectPom, subProjectPom)
         mavenPublicationConfiguration.execute(gradle)
 
         mavenPomDeveloperSpecSlot.captured.execute(mavenPomDeveloperSpec)
         val developer = mockk<MavenPomDeveloper>(relaxed = true)
         mavenPomDeveloperSlot.captured.execute(developer)
-        verify(exactly = 1) { developer.email.set(testPublishingInfo().developers[0].email) }
-        verify(exactly = 1) { developer.id.set(testPublishingInfo().developers[0].id) }
-        verify(exactly = 1) { developer.name.set(testPublishingInfo().developers[0].name) }
+        verify(exactly = 1) { developer.email.set(info.developers[0].email) }
+        verify(exactly = 1) { developer.id.set(info.developers[0].id) }
+        verify(exactly = 1) { developer.name.set(info.developers[0].name) }
 
         mavenPomContributorSpecSlot.captured.execute(mavenPomContributorSpec)
         val contributor = mockk<MavenPomContributor>(relaxed = true)
         mavenPomContributorSlot.captured.execute(contributor)
-        verify(exactly = 1) { contributor.email.set(testPublishingInfo().contributers[0].email) }
-        verify(exactly = 1) { contributor.name.set(testPublishingInfo().contributers[0].name) }
-        verify(exactly = 1) { contributor.url.set(testPublishingInfo().contributers[0].url) }
+        verify(exactly = 1) { contributor.email.set(info.contributers[0].email) }
+        verify(exactly = 1) { contributor.name.set(info.contributers[0].name) }
+        verify(exactly = 1) { contributor.url.set(info.contributers[0].url) }
 
         val org = mockk<MavenPomOrganization>(relaxed = true)
         mavenPomOrganizationSlot.captured.execute(org)
-        verify(exactly = 1) { org.name.set(testPublishingInfo().organization!!.name) }
-        verify(exactly = 1) { org.url.set(testPublishingInfo().organization!!.url) }
+        verify(exactly = 1) { org.name.set(info.organization!!.name) }
+        verify(exactly = 1) { org.url.set(info.organization!!.url) }
 
         val scm = mockk<MavenPomScm>(relaxed = true)
         mavenPomScmSlot.captured.execute(scm)
-        verify(exactly = 1) { scm.url.set(testPublishingInfo().scm!!.url) }
-        verify(exactly = 1) { scm.connection.set(testPublishingInfo().scm!!.connection) }
+        verify(exactly = 1) { scm.url.set(info.scm!!.url) }
+        verify(exactly = 1) { scm.connection.set(info.scm!!.connection) }
 
         mavenPomLicenseSpecSlot.captured.execute(mavenPomLicenseSpec)
         val license = mockk<MavenPomLicense>(relaxed = true)
         mavenPomLicenseSlot.captured.execute(license)
-        verify(exactly = 1) { license.name.set(testPublishingInfo().license!!.name) }
-        verify(exactly = 1) { license.url.set(testPublishingInfo().license!!.url) }
+        verify(exactly = 1) { license.name.set(info.license!!.name) }
+        verify(exactly = 1) { license.url.set(info.license!!.url) }
+    }
+})
+
+private fun mockkGradle(
+    publishingInfoExtension: PublishingInfoExtension,
+    rootProjectPom: MavenPom,
+    subProjectPom: MavenPom
+): Gradle {
+
+    val rootProjectMavenPublication = mockk<MavenPublication>() {
+        every { name } returns "RootProjectPublication"
+        every { pom } returns rootProjectPom
     }
 
-    private fun mockkGradle(
-        publishingInfoExtension: PublishingInfoExtension,
-        rootProjectPom: MavenPom,
-        subProjectPom: MavenPom
-    ): Gradle {
+    val subProjectMavenPublication = mockk<MavenPublication>() {
+        every { name } returns "RootProjectPublication"
+        every { pom } returns subProjectPom
+    }
 
-        val rootProjectMavenPublication = mockk<MavenPublication>() {
-            every { name } returns "RootProjectPublication"
-            every { pom } returns rootProjectPom
-        }
-
-        val subProjectMavenPublication = mockk<MavenPublication>() {
-            every { name } returns "RootProjectPublication"
-            every { pom } returns subProjectPom
-        }
-
-        val gradle = mockk<Gradle>() {
-            every { rootProject } returns mockk() {
-                every { extensions } returns mockk() {
-                    every { findByType(PublishingInfoExtension::class.java) } returns publishingInfoExtension
-                    every { findByType(PublishingExtension::class.java) } returns mockk() {
-                        every { publications } returns mockk() {
-                            every { publications.iterator() } returns mutableSetOf(rootProjectMavenPublication, mockk<Publication>()).iterator()
-                        }
+    val gradle = mockk<Gradle>() {
+        every { rootProject } returns mockk() {
+            every { extensions } returns mockk() {
+                every { findByType(PublishingInfoExtension::class.java) } returns publishingInfoExtension
+                every { findByType(PublishingExtension::class.java) } returns mockk() {
+                    every { publications } returns mockk() {
+                        every { publications.iterator() } returns mutableSetOf(rootProjectMavenPublication, mockk<Publication>()).iterator()
                     }
                 }
-                every { subprojects } returns setOf(
-                    mockk() {
-                        every { extensions } returns mockk() {
-                            every { findByType(PublishingInfoExtension::class.java) } returns publishingInfoExtension
-                            every { findByType(PublishingExtension::class.java) } returns mockk() {
-                                every { publications } returns mockk() {
-                                    every { publications.iterator() } returns mutableSetOf(subProjectMavenPublication, mockk<Publication>()).iterator()
-                                }
+            }
+            every { subprojects } returns setOf(
+                mockk() {
+                    every { extensions } returns mockk() {
+                        every { findByType(PublishingInfoExtension::class.java) } returns publishingInfoExtension
+                        every { findByType(PublishingExtension::class.java) } returns mockk() {
+                            every { publications } returns mockk() {
+                                every { publications.iterator() } returns mutableSetOf(subProjectMavenPublication, mockk<Publication>()).iterator()
                             }
                         }
-                    })
-            }
+                    }
+                })
         }
-
-        return gradle
     }
 
+    return gradle
+}
 
-    private fun testPublishingInfo(): PublishingInfoExtension {
-        val extension = PublishingInfoExtension()
-        extension.name = "TestName"
-        extension.inceptionYear = "2021"
-        extension.developers = listOf(Developer("Id", "Name", "email"))
-        extension.contributers = listOf(Contributor("ContributerName", "email", "url"))
-        extension.license = License("url", "name")
-        extension.organization = Organization("Name", "url")
-        extension.url = "url"
-        extension.description = "description"
-        extension.scm = Scm("connection", "url")
-        extension.applyFromRoot = true
-        return extension
-    }
+private fun testPublishingInfo(): PublishingInfoExtension {
+    val extension = PublishingInfoExtension()
+    extension.name = "TestName"
+    extension.inceptionYear = "2021"
+    extension.developers = listOf(Developer("Id", "Name", "email"))
+    extension.contributers = listOf(Contributor("ContributerName", "email", "url"))
+    extension.license = License("url", "name")
+    extension.organization = Organization("Name", "url")
+    extension.url = "url"
+    extension.description = "description"
+    extension.scm = Scm("connection", "url")
+    extension.applyFromRoot = true
+    return extension
 }

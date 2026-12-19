@@ -1,28 +1,23 @@
 package io.hndrs.gradle.plugin
 
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertNull
-import org.junit.jupiter.api.Test
+import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.shouldBe
 
-internal class PublishingInfoExtensionTest {
-
-
-    @Test
-    fun testDefaultValues() {
+internal class PublishingInfoExtensionTest : FunSpec({
+    test("publishing metadata is empty and root inheritance is disabled by default") {
         val extension = PublishingInfoExtension()
 
-        assertFalse(extension.applyFromRoot)
-        assertNull(extension.inceptionYear)
-        assertNull(extension.description)
-        assertNull(extension.license)
-        assertNull(extension.name)
-        assertNull(extension.scm)
-        assertNull(extension.url)
-        assertNull(extension.organization)
-        assertNull(extension.organization)
-        assertEquals(listOf<Developer>(), extension.developers)
-        assertEquals(listOf<Contributor>(), extension.contributers)
-
+        extension.applyFromRoot shouldBe false
+        extension.inceptionYear.shouldBeNull()
+        extension.description.shouldBeNull()
+        extension.license.shouldBeNull()
+        extension.name.shouldBeNull()
+        extension.scm.shouldBeNull()
+        extension.url.shouldBeNull()
+        extension.organization.shouldBeNull()
+        extension.developers.shouldBeEmpty()
+        extension.contributers.shouldBeEmpty()
     }
-}
+})
