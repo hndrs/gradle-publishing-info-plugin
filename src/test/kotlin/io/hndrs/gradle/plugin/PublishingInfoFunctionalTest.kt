@@ -86,6 +86,9 @@ internal class PublishingInfoFunctionalTest : StringSpec({
                 publishing.publications.register<MavenPublication>("library") {
                     pom {
                         name = "Publication"
+                        properties.put("project.build.sourceEncoding", "US-ASCII")
+                        issueManagement { url = "https://example.org/issues" }
+                        ciManagement { system = "Custom CI" }
                         url = "https://example.org/library"
                         organization { name = "Publisher" }
                         scm { connection = "scm:git:local" }
@@ -97,6 +100,9 @@ internal class PublishingInfoFunctionalTest : StringSpec({
             runner("help", ":subproject1:generatePomFileForLibraryPublication").build()
             assertSoftly(resolve("subproject1").pom("library")) {
                 value("name") shouldBe "Publication"
+                value("properties/project.build.sourceEncoding") shouldBe "US-ASCII"
+                value("issueManagement/url") shouldBe "https://example.org/issues"
+                value("ciManagement/system") shouldBe "Custom CI"
                 value("url") shouldBe "https://example.org/library"
                 value("organization/name") shouldBe "Publisher"
                 value("scm/connection") shouldBe "scm:git:local"
@@ -114,6 +120,8 @@ internal class PublishingInfoFunctionalTest : StringSpec({
                 plugins { id("io.hndrs.publishing-info") }
                 rootProject.name = "library"
                 publishingInfo {
+                    mailingList { name = "First" }
+                    mailingList { name = "Second" }
                     license { name = "MIT" }
                     license { name = "Apache-2.0" }
                     developer {
@@ -134,6 +142,8 @@ internal class PublishingInfoFunctionalTest : StringSpec({
             )
             runner("generatePomFileForLibraryPublication").build()
             assertSoftly(pom("library")) {
+                value("mailingLists/mailingList[1]/name") shouldBe "First"
+                value("mailingLists/mailingList[2]/name") shouldBe "Second"
                 value("licenses/license[1]/name") shouldBe "MIT"
                 value("licenses/license[2]/name") shouldBe "Apache-2.0"
                 value("developers/developer[1]/roles/role") shouldBe "Owner"
@@ -163,6 +173,7 @@ internal class PublishingInfoFunctionalTest : StringSpec({
             assertSoftly(pom("library")) {
                 value("name") shouldBe "library"
                 value("description") shouldBe "Late description"
+                value("count(properties | issueManagement | ciManagement | mailingLists)") shouldBe "0"
                 value("count(licenses | developers | contributors | organization | scm)") shouldBe "0"
             }
         }
@@ -207,6 +218,17 @@ private fun Document.checkSampleMetadata(expectedName: String) {
         value("description") shouldBe "Sample module: $expectedName"
         value("url") shouldBe repository
         value("inceptionYear") shouldBe "2021"
+        value("properties/project.build.sourceEncoding") shouldBe "UTF-8"
+        value("issueManagement/system") shouldBe "GitHub"
+        value("issueManagement/url") shouldBe "$repository/issues"
+        value("ciManagement/system") shouldBe "GitHub Actions"
+        value("ciManagement/url") shouldBe "$repository/actions"
+        value("mailingLists/mailingList/name") shouldBe "Developers"
+        value("mailingLists/mailingList/subscribe") shouldBe "developers-subscribe@example.org"
+        value("mailingLists/mailingList/unsubscribe") shouldBe "developers-unsubscribe@example.org"
+        value("mailingLists/mailingList/post") shouldBe "developers@example.org"
+        value("mailingLists/mailingList/archive") shouldBe "https://example.org/archive"
+        value("mailingLists/mailingList/otherArchives/otherArchive") shouldBe "https://example.org/older"
         value("organization/name") shouldBe "Your Org"
         value("organization/url") shouldBe "https://yourdomain.com"
         value("scm/url") shouldBe repository

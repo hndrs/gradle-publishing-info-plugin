@@ -21,6 +21,23 @@ plugins {
 publishingInfo {
     url = "https://github.com/example/library"
     inceptionYear = "2021"
+    properties.put("project.build.sourceEncoding", "UTF-8")
+    issueManagement {
+        system = "GitHub"
+        url = "https://github.com/example/library/issues"
+    }
+    ciManagement {
+        system = "GitHub Actions"
+        url = "https://github.com/example/library/actions"
+    }
+    mailingList {
+        name = "Developers"
+        subscribe = "developers-subscribe@example.org"
+        unsubscribe = "developers-unsubscribe@example.org"
+        post = "developers@example.org"
+        archive = "https://example.org/archive"
+        otherArchives.add("https://example.org/older")
+    }
     organization {
         name = "Example"
         url = "https://example.org"
@@ -72,7 +89,9 @@ publishing {
 }
 ```
 
-Repeat `license`, `developer` or `contributor` to add entries. Gradle combines
+Use `pom.properties.put(key, value)` to add or override a single shared property.
+
+Repeat `license`, `developer`, `contributor` or `mailingList` to add entries. Gradle combines
 these lists with entries added in individual publications. Declare each entry
 only once to avoid duplicates. Only share licenses that apply to every module.
 

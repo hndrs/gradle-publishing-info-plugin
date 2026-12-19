@@ -6,6 +6,32 @@ internal fun MavenPom.configureMetadata(defaults: PublishingInfoExtension) {
     url.convention(defaults.url)
     inceptionYear.convention(defaults.inceptionYear)
 
+    properties.putAll(defaults.properties)
+
+    defaults.issueManagement.orNull?.let { issues ->
+        issueManagement {
+            system.convention(issues.system)
+            url.convention(issues.url)
+        }
+    }
+    defaults.ciManagement.orNull?.let { ci ->
+        ciManagement {
+            system.convention(ci.system)
+            url.convention(ci.url)
+        }
+    }
+    mailingLists {
+        for (entry in defaults.mailingLists.get()) {
+            mailingList {
+                name.set(entry.name)
+                subscribe.set(entry.subscribe)
+                unsubscribe.set(entry.unsubscribe)
+                post.set(entry.post)
+                archive.set(entry.archive)
+                otherArchives.set(entry.otherArchives)
+            }
+        }
+    }
     defaults.organization.orNull?.let { org ->
         organization {
             name.convention(org.name)
