@@ -101,6 +101,17 @@ publishing {
   Use `licenses.empty()`, `developers.empty()`, `contributors.empty()` or `mailingLists.empty()`
   to clear a list. Entries declared directly in a publication's POM are additional.
 
+### License discovery
+
+If the build root contains exactly one of `LICENSE`, `LICENSE.md`, `LICENSE.txt` or
+`COPYING`, the plugin checks it for MIT or Apache-2.0. It accepts matching license
+text or a standalone line such as `SPDX-License-Identifier: MIT`. Unknown, modified
+or ambiguous licenses leave the POM unchanged.
+
+The detected name and URL apply only when no license is declared in settings,
+the project or the publication's POM. Use `publishingInfo { licenses.empty() }`
+in settings to disable discovery for the build or in a module to opt it out.
+
 ### Metadata validation
 
 The plugin checks settings once and validates local overrides when each publishing

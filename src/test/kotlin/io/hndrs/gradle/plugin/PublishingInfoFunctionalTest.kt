@@ -170,6 +170,7 @@ internal class PublishingInfoFunctionalTest : StringSpec({
     "the isolated sample uses settings metadata and project defaults even after configuration cache reuse" {
         withProject {
             copySample()
+            resolve("LICENSE").writeText("SPDX-License-Identifier: Apache-2.0")
             val build = runner(
                 "build",
                 "--info",
@@ -399,6 +400,92 @@ internal class PublishingInfoFunctionalTest : StringSpec({
                 value("developers/developer[2]/id") shouldBe "reviewer"
                 value("count(developers/developer/email | contributors/contributor/email)") shouldBe "0"
                 value("scm/developerConnection") shouldBe "scm:git:local"
+            }
+        }
+    }
+
+    "license discovery tracks file changes and respects explicit publication licenses" {
+        withProject {
+            resolve("settings.gradle.kts").writeText(
+                """
+                plugins {
+                    id("jacoco-testkit-coverage")
+                    id("io.hndrs.publishing-info")
+                }
+                """.trimIndent()
+            )
+            resolve("build.gradle.kts").writeText(
+                """
+                plugins { `maven-publish` }
+                publishing.publications.create<MavenPublication>("library")
+                publishing.publications.register<MavenPublication>("custom") {
+                    pom.licenses { license { name = "Own license" } }
+                }
+                """.trimIndent()
+            )
+            val build = runner("generatePomFileForLibraryPublication", "generatePomFileForCustomPublication", "--debug")
+            val file = resolve("LICENSE.md")
+            file.writeText("# MIT License\n\n" + licenseText("MIT"))
+            build.build().output shouldContain "MIT License (from LICENSE.md)"
+            assertSoftly(pom("library")) {
+                value("licenses/license/name") shouldBe "MIT License"
+                value("licenses/license/url") shouldBe "https://opensource.org/licenses/MIT"
+            }
+            assertSoftly(pom("custom")) {
+                value("count(licenses/license)") shouldBe "1"
+                value("licenses/license/name") shouldBe "Own license"
+            }
+            resolve("build/publications").deleteRecursively()
+            build.build().output shouldContain "Configuration cache entry reused."
+            pom("library").value("licenses/license/name") shouldBe "MIT License"
+
+            file.writeText("SPDX-License-Identifier: Apache-2.0")
+            build.build()
+            pom("library").value("licenses/license/name") shouldBe "Apache License, Version 2.0"
+
+            resolve("COPYING").writeText("Other terms")
+            build.build()
+            pom("library").value("count(licenses/license)") shouldBe "0"
+
+            file.delete()
+            build.build()
+            pom("library").value("count(licenses/license)") shouldBe "0"
+
+            resolve("COPYING").writeText(licenseText("Apache-2.0"))
+            resolve("settings.gradle.kts").appendText("\npublishingInfo { licenses.empty() }")
+            build.build()
+            pom("library").value("count(licenses/license)") shouldBe "0"
+        }
+    }
+
+    "project licenses can replace or clear the discovered license" {
+        withProject {
+            copySample()
+            resolve("settings.gradle.kts").writeText(
+                """
+                plugins {
+                    id("jacoco-testkit-coverage")
+                    id("io.hndrs.publishing-info")
+                }
+                rootProject.name = "sample"
+                include("subproject1", "subproject2")
+                """.trimIndent()
+            )
+            resolve("LICENSE.txt").writeText("SPDX-License-Identifier: MIT")
+            resolve("subproject1/build.gradle.kts").appendText("\npublishingInfo { licenses.empty() }")
+            resolve("subproject2/build.gradle.kts").appendText(
+                "\npublishingInfo { license { name = \"Local license\" } }"
+            )
+            runner(
+                "generatePomFileForSamplePublication",
+                "generatePomFileForSubproject1Publication",
+                "generatePomFileForSubproject2Publication"
+            ).build()
+            pom("sample").value("licenses/license/name") shouldBe "MIT License"
+            resolve("subproject1").pom("subproject1").value("count(licenses/license)") shouldBe "0"
+            assertSoftly(resolve("subproject2").pom("subproject2")) {
+                value("count(licenses/license)") shouldBe "1"
+                value("licenses/license/name") shouldBe "Local license"
             }
         }
     }

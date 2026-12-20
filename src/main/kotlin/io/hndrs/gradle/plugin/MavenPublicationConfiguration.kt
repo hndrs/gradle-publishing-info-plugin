@@ -56,8 +56,14 @@ internal fun MavenPom.configureScm(metadata: PublishingInfoExtension) {
 }
 
 internal fun MavenPom.configureLicenses(metadata: PublishingInfoExtension) {
+    val entries = metadata.licenses.get()
+    val discovered = entries.singleOrNull() as? DiscoveredLicense
+    if (discovered != null) {
+        useLicenseFallback(discovered)
+        return
+    }
     licenses {
-        for (entry in metadata.licenses.get()) {
+        for (entry in entries) {
             license {
                 name.set(entry.name)
                 url.set(entry.url)

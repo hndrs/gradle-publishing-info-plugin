@@ -22,6 +22,7 @@ private val log = Logging.getLogger(PublishingInfoPlugin::class.java)
 class PublishingInfoPlugin @Inject constructor(private val settingsObjects: ObjectFactory) : Plugin<Settings> {
     override fun apply(settings: Settings) {
         val shared = settings.extensions.create("publishingInfo", PublishingInfoExtension::class.java)
+        shared.licenses.convention(settings.providers.provider { settings.discoverLicenses(settingsObjects) })
         settings.gradle.settingsEvaluated {
             log.info("[publishing-info] Configuring shared Maven publishing metadata")
             shared.validate(settingsObjects.newInstance(MetadataProblemCollector::class.java, "settings"))

@@ -37,7 +37,9 @@ internal fun PublishingInfoExtension.metadataSummary(): String = buildString {
     appendLine("    System: ${ci?.system?.orNull.display()}")
     appendLine("    URL: ${ci?.url?.orNull.displayUrl()}")
 
-    entries("Licenses", licenses.get()) { it.name.orNull }
+    entries("Licenses", licenses.get()) {
+        if (it is DiscoveredLicense) "${it.name.get()} (from ${it.sourceFile.get()})" else it.name.orNull
+    }
     entries("Developers", developers.get()) { it.id.orNull?.takeIf(String::isNotBlank) ?: it.name.orNull }
     entries("Contributors", contributors.get()) { it.name.orNull }
     entries("Mailing lists", mailingLists.get()) { it.name.orNull }
