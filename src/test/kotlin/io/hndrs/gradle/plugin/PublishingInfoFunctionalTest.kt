@@ -4,6 +4,7 @@ import io.kotest.assertions.assertSoftly
 import io.kotest.core.spec.style.StringSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.string.shouldContainOnlyOnce
 import org.gradle.testkit.runner.GradleRunner
 import org.w3c.dom.Document
 import java.io.File
@@ -38,7 +39,7 @@ internal class PublishingInfoFunctionalTest : StringSpec({
                     "Empty license in publishingInfo.license[1]",
                     "Empty developer in publishingInfo.developer[1]"
                 )) {
-                    Regex(Regex.escape(label)).findAll(this).count() shouldBe 1
+                    this shouldContainOnlyOnce label
                 }
                 this shouldContain "Use a four-digit year such as 2021."
             }

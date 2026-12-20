@@ -74,6 +74,14 @@ internal class PublishingInfoValidationTest : StringSpec({
         )
     }
 
+    "inception years require exactly four ASCII digits" {
+        val info = newInfo()
+        for (invalid in listOf("123", "12345", "20O1", "２０２１")) {
+            info.inceptionYear.set(invalid)
+            info.validate().single().issue shouldBe MetadataIssue.INVALID_YEAR
+        }
+    }
+
     "empty entries and invalid years are reported without changing metadata" {
         val info = newInfo().apply {
             inceptionYear.set("21")
