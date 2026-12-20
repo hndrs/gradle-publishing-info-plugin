@@ -2,37 +2,37 @@ package io.hndrs.gradle.plugin
 
 import org.gradle.api.provider.Property
 
-internal fun PublishingInfoExtension.inheritSections(defaults: PublishingInfoExtension) {
-    licenses.convention(defaults.licenses)
-    developers.convention(defaults.developers)
-    contributors.convention(defaults.contributors)
-    mailingLists.convention(defaults.mailingLists)
+internal fun PublishingInfoExtension.inheritSections(shared: PublishingInfoExtension) {
+    licenses.convention(shared.licenses)
+    developers.convention(shared.developers)
+    contributors.convention(shared.contributors)
+    mailingLists.convention(shared.mailingLists)
 
-    organization.inherit(defaults.organization) {
+    organization.inherit(shared.organization) {
         name.convention(it.name)
         url.convention(it.url)
     }
-    scm.inherit(defaults.scm) {
+    scm.inherit(shared.scm) {
         connection.convention(it.connection)
         developerConnection.convention(it.developerConnection)
         url.convention(it.url)
         tag.convention(it.tag)
     }
-    issueManagement.inherit(defaults.issueManagement) {
+    issueManagement.inherit(shared.issueManagement) {
         system.convention(it.system)
         url.convention(it.url)
     }
-    ciManagement.inherit(defaults.ciManagement) {
+    ciManagement.inherit(shared.ciManagement) {
         system.convention(it.system)
         url.convention(it.url)
     }
 }
 
-private fun <T : Any> Property<T>.inherit(defaults: Property<T>, merge: T.(T) -> Unit) {
+private fun <T : Any> Property<T>.inherit(shared: Property<T>, merge: T.(T) -> Unit) {
     val local = orNull
     if (local == null) {
-        convention(defaults)
+        convention(shared)
     } else {
-        defaults.orNull?.let { local.merge(it) }
+        shared.orNull?.let { local.merge(it) }
     }
 }

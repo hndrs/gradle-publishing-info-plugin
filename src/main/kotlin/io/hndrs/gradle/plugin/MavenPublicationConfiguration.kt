@@ -2,8 +2,8 @@ package io.hndrs.gradle.plugin
 
 import org.gradle.api.publish.maven.MavenPom
 
-internal fun MavenPom.configureIssueManagement(defaults: PublishingInfoExtension) {
-    val issues = defaults.issueManagement.orNull ?: return
+internal fun MavenPom.configureIssueManagement(metadata: PublishingInfoExtension) {
+    val issues = metadata.issueManagement.orNull ?: return
 
     issueManagement {
         system.convention(issues.system)
@@ -11,8 +11,8 @@ internal fun MavenPom.configureIssueManagement(defaults: PublishingInfoExtension
     }
 }
 
-internal fun MavenPom.configureCiManagement(defaults: PublishingInfoExtension) {
-    val ci = defaults.ciManagement.orNull ?: return
+internal fun MavenPom.configureCiManagement(metadata: PublishingInfoExtension) {
+    val ci = metadata.ciManagement.orNull ?: return
 
     ciManagement {
         system.convention(ci.system)
@@ -20,9 +20,9 @@ internal fun MavenPom.configureCiManagement(defaults: PublishingInfoExtension) {
     }
 }
 
-internal fun MavenPom.configureMailingLists(defaults: PublishingInfoExtension) {
+internal fun MavenPom.configureMailingLists(metadata: PublishingInfoExtension) {
     mailingLists {
-        for (entry in defaults.mailingLists.get()) {
+        for (entry in metadata.mailingLists.get()) {
             mailingList {
                 name.set(entry.name)
                 subscribe.set(entry.subscribe)
@@ -35,8 +35,8 @@ internal fun MavenPom.configureMailingLists(defaults: PublishingInfoExtension) {
     }
 }
 
-internal fun MavenPom.configureOrganization(defaults: PublishingInfoExtension) {
-    val org = defaults.organization.orNull ?: return
+internal fun MavenPom.configureOrganization(metadata: PublishingInfoExtension) {
+    val org = metadata.organization.orNull ?: return
 
     organization {
         name.convention(org.name)
@@ -44,8 +44,8 @@ internal fun MavenPom.configureOrganization(defaults: PublishingInfoExtension) {
     }
 }
 
-internal fun MavenPom.configureScm(defaults: PublishingInfoExtension) {
-    val source = defaults.scm.orNull ?: return
+internal fun MavenPom.configureScm(metadata: PublishingInfoExtension) {
+    val source = metadata.scm.orNull ?: return
 
     scm {
         connection.convention(source.connection)
@@ -55,9 +55,9 @@ internal fun MavenPom.configureScm(defaults: PublishingInfoExtension) {
     }
 }
 
-internal fun MavenPom.configureLicenses(defaults: PublishingInfoExtension) {
+internal fun MavenPom.configureLicenses(metadata: PublishingInfoExtension) {
     licenses {
-        for (entry in defaults.licenses.get()) {
+        for (entry in metadata.licenses.get()) {
             license {
                 name.set(entry.name)
                 url.set(entry.url)
@@ -68,9 +68,9 @@ internal fun MavenPom.configureLicenses(defaults: PublishingInfoExtension) {
     }
 }
 
-internal fun MavenPom.configureDevelopers(defaults: PublishingInfoExtension) {
+internal fun MavenPom.configureDevelopers(metadata: PublishingInfoExtension) {
     developers {
-        for (person in defaults.developers.get()) {
+        for (person in metadata.developers.get()) {
             developer {
                 id.set(person.id)
                 name.set(person.name)
@@ -86,9 +86,9 @@ internal fun MavenPom.configureDevelopers(defaults: PublishingInfoExtension) {
     }
 }
 
-internal fun MavenPom.configureContributors(defaults: PublishingInfoExtension) {
+internal fun MavenPom.configureContributors(metadata: PublishingInfoExtension) {
     contributors {
-        for (person in defaults.contributors.get()) {
+        for (person in metadata.contributors.get()) {
             contributor {
                 name.set(person.name)
                 email.set(person.email)

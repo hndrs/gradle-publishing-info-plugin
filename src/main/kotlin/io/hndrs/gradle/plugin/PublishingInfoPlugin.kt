@@ -18,21 +18,21 @@ private val log = Logging.getLogger(PublishingInfoPlugin::class.java)
  */
 class PublishingInfoPlugin : Plugin<Settings> {
     override fun apply(settings: Settings) {
-        val extension = settings.extensions.create("publishingInfo", PublishingInfoExtension::class.java)
+        val shared = settings.extensions.create("publishingInfo", PublishingInfoExtension::class.java)
         settings.gradle.settingsEvaluated {
             log.info("[publishing-info] Configuring shared Maven publishing metadata")
-            extension.validate()
+            shared.validate()
             if (log.isDebugEnabled) {
-                log.debug("[publishing-info] {}", extension.metadataSummary())
+                log.debug("[publishing-info] {}", shared.metadataSummary())
             }
         }
         settings.gradle.lifecycle.beforeProject {
-            configurePublishingInfo(extension)
+            configurePublishingInfo(shared)
         }
         settings.gradle.lifecycle.afterProject {
             val overrides = extensions.findByType(PublishingInfoExtension::class.java) ?: return@afterProject
             overrides.validate()
-            configurePomSections(extension, overrides)
+            configurePomSections(shared, overrides)
         }
     }
 }
@@ -41,25 +41,25 @@ private val Project.mavenPublications
     get() = extensions.getByType(PublishingExtension::class.java).publications
         .withType(MavenPublication::class.java)
 
-internal fun Project.configurePublishingInfo(defaults: PublishingInfoExtension) {
+internal fun Project.configurePublishingInfo(shared: PublishingInfoExtension) {
     val projectName = name
     val projectDescription = providers.provider { description }
     pluginManager.withPlugin("maven-publish") {
         val overrides = extensions.create("publishingInfo", PublishingInfoExtension::class.java)
         mavenPublications.configureEach {
-            pom.name.convention(overrides.name.orElse(defaults.name).orElse(projectName))
-            pom.description.convention(overrides.description.orElse(defaults.description).orElse(projectDescription))
-            pom.url.convention(overrides.url.orElse(defaults.url))
-            pom.inceptionYear.convention(overrides.inceptionYear.orElse(defaults.inceptionYear))
-            pom.properties.putAll(defaults.properties)
+            pom.name.convention(overrides.name.orElse(shared.name).orElse(projectName))
+            pom.description.convention(overrides.description.orElse(shared.description).orElse(projectDescription))
+            pom.url.convention(overrides.url.orElse(shared.url))
+            pom.inceptionYear.convention(overrides.inceptionYear.orElse(shared.inceptionYear))
+            pom.properties.putAll(shared.properties)
             pom.properties.putAll(overrides.properties)
         }
     }
 }
 
 // Maven's collection DSL adds entries eagerly. Wait until the project has declared its replacements.
-internal fun Project.configurePomSections(defaults: PublishingInfoExtension, overrides: PublishingInfoExtension) {
-    overrides.inheritSections(defaults)
+internal fun Project.configurePomSections(shared: PublishingInfoExtension, overrides: PublishingInfoExtension) {
+    overrides.inheritSections(shared)
     val projectPath = path
     mavenPublications.configureEach {
         pom.configureIssueManagement(overrides)
