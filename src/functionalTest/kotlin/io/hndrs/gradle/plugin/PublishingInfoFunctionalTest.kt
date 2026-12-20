@@ -15,7 +15,7 @@ internal class PublishingInfoFunctionalTest : StringSpec({
                 shared = """
                     github("example/library")
                     license("MIT")
-                    developer("alex", "Alex", "alex@example.org")
+                    developer("Alex", "alex@example.org", id = "alex")
                     contributor("Pat")
                     scm { tag = "v1" }
                 """,
@@ -33,7 +33,9 @@ internal class PublishingInfoFunctionalTest : StringSpec({
                 value("scm/tag") shouldBe "v1"
                 value("licenses/license/name") shouldBe "MIT License"
                 value("licenses/license/url") shouldBe "https://spdx.org/licenses/MIT.html"
+                value("developers/developer/name") shouldBe "Alex"
                 value("developers/developer/email") shouldBe "alex@example.org"
+                value("developers/developer/id") shouldBe "alex"
                 value("contributors/contributor/name") shouldBe "Pat"
             }
             pomRunner("--offline").build().output shouldContain "Reusing configuration cache"

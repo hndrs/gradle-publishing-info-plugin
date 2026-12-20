@@ -21,7 +21,7 @@ plugins {
 publishingInfo {
     github("example/library")
     license("MIT")
-    developer("alex", "Alex Smith", "alex@example.org")
+    developer("Alex Smith", "alex@example.org", id = "alex")
     contributor("Sam Lee")
 }
 ```
@@ -42,7 +42,9 @@ win in either order. Configure issue tracking and CI separately.
 active ID per call from the bundled [SPDX License List 3.29.0](https://github.com/spdx/license-list-data/blob/v3.29.0/json/licenses.json).
 For custom licenses or other URLs, use a `license { }` block.
 
-Email is optional in `developer(id, name, email)` and `contributor(name, email)`.
+Both `developer("Alex Smith")` and `contributor("Sam Lee")` accept an optional
+email as the second argument. Developers also accept an optional ID, which
+you can supply on its own in Kotlin with `developer("Alex Smith", id = "alex")`.
 Shortcuts and full blocks can be combined in the same `publishingInfo` block.
 
 ### Detailed configuration

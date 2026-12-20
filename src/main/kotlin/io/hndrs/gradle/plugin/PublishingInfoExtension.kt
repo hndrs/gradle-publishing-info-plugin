@@ -94,10 +94,10 @@ abstract class PublishingInfoExtension @Inject constructor(private val objects: 
     }
 
     @JvmOverloads
-    fun developer(id: String, name: String, email: String? = null) = developer {
-        this.id.set(id)
+    fun developer(name: String, email: String? = null, id: String? = null) = developer {
         this.name.set(name)
         this.email.set(email)
+        this.id.set(id)
     }
 
     fun developer(action: Action<MavenPomDeveloper>) {

@@ -83,14 +83,16 @@ internal class PublishingShortcutsTest : StringSpec({
 
     "people shortcuts support optional email and mix with full blocks" {
         val info = publishingInfo()
-        info.developer("alex", "Alex")
+        info.developer("Lee")
+        info.developer("Jordan", "jordan@example.org")
+        info.developer("Alex", id = "alex")
         info.developer { name.set("Pat") }
         info.contributor("Lee")
         info.contributor("Jordan", "jordan@example.org")
         assertSoftly(info.developers.get()) {
-            map { it.name.get() } shouldBe listOf("Alex", "Pat")
-            first().id.get() shouldBe "alex"
-            first().email.orNull.shouldBeNull()
+            map { it.name.get() } shouldBe listOf("Lee", "Jordan", "Alex", "Pat")
+            map { it.id.orNull } shouldBe listOf(null, null, "alex", null)
+            map { it.email.orNull } shouldBe listOf(null, "jordan@example.org", null, null)
         }
         assertSoftly(info.contributors.get()) {
             first().name.get() shouldBe "Lee"

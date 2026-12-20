@@ -38,7 +38,10 @@ internal class PublishedPluginTest : StringSpec({
                 value("url") shouldBe "https://bitbucket.org/example/library"
                 value("licenses/license/name") shouldBe "Apache License 2.0"
                 value("licenses/license/url") shouldBe "https://spdx.org/licenses/Apache-2.0.html"
-                value("developers/developer/id") shouldBe "alex"
+                value("developers/developer/name") shouldBe "Alex"
+                value("developers/developer/email") shouldBe "alex@example.org"
+                value("count(developers/developer/id)") shouldBe "0"
+                value("contributors/contributor/name") shouldBe "Pat"
                 value("contributors/contributor/email") shouldBe "pat@example.org"
                 value("organization/name") shouldBe "Example"
             }
