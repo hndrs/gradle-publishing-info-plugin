@@ -109,7 +109,7 @@ For reproducible builds, set `sha256` to the expected 64-digit hexadecimal diges
 Keep credentials in user-level Gradle properties. Metadata itself is cached as
 plain text and may appear in published POMs.
 
-Imports are limited to 1 MiB. Use a direct HTTPS URL without embedded credentials,
+Use a direct HTTPS URL without embedded credentials,
 query parameters or fragments. Redirects are rejected. Plain HTTP requires
 `allowInsecureProtocol = true` and cannot be used with credentials.
 

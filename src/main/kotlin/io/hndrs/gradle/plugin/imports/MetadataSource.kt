@@ -8,7 +8,6 @@ import org.gradle.api.problems.Severity
 import org.gradle.api.provider.ProviderFactory
 import java.io.File
 import java.io.IOException
-import java.io.InputStream
 import java.net.URI
 import java.time.Duration
 
@@ -34,7 +33,7 @@ internal class MetadataSource(val uri: URI, val options: RemoteMetadata = Remote
                 throw MetadataImportException("Expected a local file URI")
             }
             try {
-                File(uri).inputStream().use { it.readMetadata().decodeToString(throwOnInvalidSequence = true) }
+                File(uri).readBytes().decodeToString(throwOnInvalidSequence = true)
             } catch (_: IOException) {
                 throw MetadataImportException("Cannot read metadata file")
             }
@@ -42,13 +41,6 @@ internal class MetadataSource(val uri: URI, val options: RemoteMetadata = Remote
             download(providers, gradle)
         }
         return parseMetadata(text)
-    }
-}
-
-internal fun InputStream.readMetadata(): ByteArray {
-    val limit = 1024 * 1024
-    return readNBytes(limit + 1).also {
-        if (it.size > limit) throw MetadataImportException("Metadata exceeds 1 MiB")
     }
 }
 

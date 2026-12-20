@@ -65,7 +65,7 @@ internal abstract class RemoteMetadataSource : ValueSource<String, RemoteMetadat
         val offline = parameters.offline.get()
         val age = (System.currentTimeMillis() - file.lastModified()) / 1000
         if (file.isFile && (offline || !parameters.refresh.get() && age in 0 until parameters.ttl.get())) {
-            verify(file.inputStream().use { it.readMetadata() })
+            verify(file.readBytes())
         } else {
             if (offline) throw MetadataImportException("No cached metadata available offline")
             val bytes = fetch()
@@ -102,7 +102,7 @@ internal abstract class RemoteMetadataSource : ValueSource<String, RemoteMetadat
             }
             val status = connection.responseCode
             if (status != HttpURLConnection.HTTP_OK) throw MetadataImportException("Metadata request returned HTTP $status")
-            return connection.inputStream.use { it.readMetadata() }
+            return connection.inputStream.use { it.readBytes() }
         } finally {
             connection.disconnect()
         }

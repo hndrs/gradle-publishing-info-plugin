@@ -36,8 +36,4 @@ internal class MetadataDocumentTest : StringSpec({
     "a schema reference is optional and never fetched" {
         parseMetadata("""{"${'$'}schema":"https://example.invalid/schema","name":"Local"}""").name shouldBe "Local"
     }
-
-    "imports are limited to one MiB" {
-        shouldThrow<MetadataImportException> { ByteArray(1024 * 1024 + 1).inputStream().readMetadata() }
-    }
 })
