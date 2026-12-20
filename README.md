@@ -31,7 +31,9 @@ When you add a module, it inherits those defaults automatically.
 > **4.0.0 is unreleased.** [Try the sample](#try-the-sample) locally or see the
 > [published 3.1.0 guide](https://github.com/hndrs/gradle-publishing-info-plugin/blob/v3.1.0/README.md).
 
-Already using `maven-publish`? Add this to `settings.gradle.kts` once for the whole build.
+Suppose your Markdown library has two modules, `core` and `html`. Both publish
+from the same GitHub repository under the MIT license. If you already use
+`maven-publish`, add this once in `settings.gradle.kts`.
 
 ```kotlin
 plugins {
@@ -39,19 +41,20 @@ plugins {
 }
 
 publishingInfo {
-    github("example/library")
-    organization("Example", "https://example.org")
+    github("example/markdown")
     license("MIT")
-    developer("Alex Smith", "alex@example.org", id = "alex")
 }
 ```
 
+Both POMs now include the GitHub homepage, Git connections, license name and
+SPDX URL. Each module keeps its own name and description.
+
 ## What you can do
 
-- **Write less configuration.** `github("example/library")` fills in the homepage
-  and SCM connections. `license("MIT")` adds the official license name and SPDX URL.
 - **Customize each module.** [Override individual fields](#defaults-and-overrides)
-  for a project or publication. Change the organization name and keep its shared URL.
+  for one module or publication while keeping the shared repository and license.
+- **Credit your team.** Add [developers and contributors](docs/configuration.md#developers-and-contributors)
+  once for the whole build.
 - **Reuse existing metadata.** [Import JSON or YAML](docs/imports.md) from a file
   or HTTPS endpoint. Unrelated tasks can run without fetching remote metadata.
 - **Preview before publishing.** Run [`./gradlew publishingInfo`](#inspect-your-metadata)
@@ -70,7 +73,7 @@ plugins {
 
 group = "org.example"
 version = "1.0.0"
-description = "Example library"
+description = "A Markdown parser"
 
 publishing.publications.create<MavenPublication>("library") {
     from(components["java"])
@@ -95,21 +98,22 @@ To inspect the XML for the example above, open
 
 ## Defaults and overrides
 
-Use `publishingInfo` in a module's `build.gradle.kts` to override settings for
-all its publications. The module must apply `maven-publish`. Each included build
-has its own settings.
+Give the parser a more specific description in `core/build.gradle.kts`.
+The description applies to every publication in `core`. The display name
+applies only to its `library` publication.
 
 ```kotlin
 publishingInfo {
-    organization("Core team")   // Keeps the shared organization URL
-    license("Apache-2.0")       // Replaces the shared MIT license
-    mailingLists.empty()        // Clears inherited mailing lists
+    description = "Parse Markdown into a syntax tree"
 }
 
 publishing.publications.named<MavenPublication>("library") {
-    pom { name = "Example Core" }
+    pom { name = "Markdown Core" }
 }
 ```
+
+The `html` module keeps its own metadata. Both modules still inherit the GitHub
+repository and MIT license from settings. Each included build has its own settings.
 
 For each scalar field, the first source with a value wins.
 
