@@ -7,13 +7,11 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldContainOnlyOnce
 import io.kotest.matchers.string.shouldNotContain
-import org.gradle.testkit.runner.GradleRunner
 import org.gradle.util.GradleVersion
 import org.w3c.dom.Document
 import java.io.File
 import java.net.InetSocketAddress
 import java.util.concurrent.atomic.AtomicInteger
-import kotlin.io.path.createTempDirectory
 
 internal class PublishingInfoFunctionalTest : StringSpec({
     "remote imports pick up changed metadata on refresh and reuse it offline" {
@@ -40,7 +38,7 @@ internal class PublishingInfoFunctionalTest : StringSpec({
                     }
                 """)
                 fun pomRunner(vararg options: String) =
-                    runner("generatePomFileForLibraryPublication", "--build-cache", *options)
+                    runner("generatePomFileForLibraryPublication", *options, buildCache = true, configurationCache = true)
 
                 pomRunner("--offline").buildAndFail().output shouldContain "No cached metadata available offline"
                 requests.get() shouldBe 0
@@ -638,15 +636,6 @@ internal class PublishingInfoFunctionalTest : StringSpec({
     }
 })
 
-private fun withProject(test: File.() -> Unit) {
-    val directory = createTempDirectory("publishing-info-").toFile()
-    try {
-        directory.test()
-    } finally {
-        directory.deleteRecursively()
-    }
-}
-
 private fun File.copySample() {
     val sample = requireNotNull(PublishingInfoFunctionalTest::class.java.getResource("/sample"))
     File(sample.toURI()).copyRecursively(this)
@@ -658,12 +647,6 @@ private fun File.copySample() {
             .replace("plugins {", "plugins {\n    id(\"jacoco-testkit-coverage\")")
     )
 }
-
-private fun File.runner(vararg tasks: String, isolated: Boolean = true): GradleRunner = GradleRunner.create()
-    .withProjectDir(this)
-    .withPluginClasspath()
-    .apply { System.getProperty("testGradleVersion")?.let { withGradleVersion(it) } }
-    .withArguments(*tasks, "-Dorg.gradle.unsafe.isolated-projects=$isolated", "--configuration-cache", "--stacktrace")
 
 private fun Document.checkSampleMetadata(expectedName: String) {
     val repository = "https://github.com/hndrs/gradle-publishing-info-plugin"
@@ -698,28 +681,4 @@ private fun Document.checkSampleMetadata(expectedName: String) {
         value("contributors/contributor/name") shouldBe "Contributor Name"
         value("contributors/contributor/email") shouldBe "contributor@example.org"
     }
-}
-
-private fun File.importProject(shared: String, local: String = "") {
-    resolve("settings.gradle.kts").writeText(
-        """
-        plugins {
-            id("jacoco-testkit-coverage")
-            id("io.hndrs.publishing-info")
-        }
-        rootProject.name = "library"
-        publishingInfo {
-            $shared
-        }
-        """.trimIndent()
-    )
-    resolve("build.gradle.kts").writeText(
-        """
-        plugins { `maven-publish` }
-        publishingInfo {
-            $local
-        }
-        publishing.publications.create<MavenPublication>("library")
-        """.trimIndent()
-    )
 }
