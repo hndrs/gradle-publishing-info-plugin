@@ -7,6 +7,25 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking in 4.0** — apply `io.hndrs.publishing-info` in settings. Shared
+  metadata now applies to all Maven publications in the build. Projects with
+  `maven-publish` can override individual fields or replace whole lists.
+- Replace the 3.x data classes and `applyFromRoot` with the Gradle property DSL.
+  See [Migrating from 3.x](README.md#migrating-from-3x) before upgrading.
+
+### Added
+
+- Configure multiple licenses, contributors and mailing lists, issue tracking,
+  CI management and custom POM properties with [nested blocks](docs/configuration.md).
+- Set repository details from GitHub, GitLab or Bitbucket paths. Use shortcuts
+  for SPDX licenses, organizations, developers and contributors.
+- [Import JSON or YAML](docs/imports.md) from local files or remote URLs with
+  optional authentication, caching and offline access.
+- Inspect validation findings in the Gradle Problems report and view publication
+  configuration with `--info` or shared metadata with `--debug`.
+
 ## [3.1.0]
 
 - adds gradle `configuration-cache` support by replacing BuildListener
@@ -34,7 +53,7 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - added warn log when plugin is applied to sub projects
 - added applyFromRoot property allows applying all infos defined in the rootProject
 
-## [1.0.0]
+## 1.0.0
 
 ### Added
 
@@ -42,10 +61,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 [unreleased]: https://github.com/hndrs/gradle-publishing-info-plugin/compare/v3.1.0...HEAD
 
-[3.0.0]: https://github.com/hndrs/gradle-publishing-info-plugin/compare/v3.0.0...v3.1.0
+[3.1.0]: https://github.com/hndrs/gradle-publishing-info-plugin/compare/v3.0.0...v3.1.0
 
-[3.0.0]: https://github.com/hndrs/gradle-publishing-info-plugin/compare/v2.0.2...v3.0.0
+[3.0.0]: https://github.com/hndrs/gradle-publishing-info-plugin/compare/v2.0.0...v3.0.0
 
-[2.0.0]: https://github.com/hndrs/gradle-publishing-info-plugin/compare/a9b56be382ab065e05c602815dba1d77536f6595...v2.0.0
-
-[1.0.0]: https://github.com/hndrs/gradle-publishing-info-plugin/compare/a9b56be382ab065e05c602815dba1d77536f6595...v1.0.0
+[2.0.0]: https://github.com/hndrs/gradle-publishing-info-plugin/tree/v2.0.0
