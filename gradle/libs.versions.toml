@@ -5,8 +5,10 @@ jacoco = "0.8.16"
 testkit-jacoco = "1.1.2"
 kotest = "6.3.0"
 kotlinx-serialization = "1.11.0"
+snakeyaml-engine = "3.2"
 
 [libraries]
+snakeyaml-engine = { module = "org.snakeyaml:snakeyaml-engine", version.ref = "snakeyaml-engine" }
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinx-serialization" }
 kotest-assertions-core = { module = "io.kotest:kotest-assertions-core", version.ref = "kotest" }
 kotest-runner-junit5 = { module = "io.kotest:kotest-runner-junit5", version.ref = "kotest" }

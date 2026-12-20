@@ -19,7 +19,7 @@ internal class CacheCompatibilityFunctionalTest : StringSpec({
             val original = resolve("original")
             val relocated = resolve("relocated")
             for (project in listOf(original, relocated)) {
-                project.archiveProject("""from(file("info.json"))""")
+                project.archiveProject("""fromJson(file("info.json"))""")
                 project.resolve("info.json").writeText("""{"name":"Original"}""")
             }
 
@@ -38,7 +38,7 @@ internal class CacheCompatibilityFunctionalTest : StringSpec({
     "the configuration cache tracks settings DSL, project DSL and local JSON independently" {
         withProject {
             importProject(
-                shared = """from(file("info.json"))""",
+                shared = """fromJson(file("info.json"))""",
                 local = "description = \"Project\""
             )
             val json = resolve("info.json")
@@ -74,7 +74,7 @@ internal class CacheCompatibilityFunctionalTest : StringSpec({
         }
     }
 
-    "both caches follow changes to expired remote metadata and preserve the latest POM offline" {
+    "both caches follow changes to expired remote YAML and preserve the latest POM offline" {
         withProject {
             val project = resolve("project")
             fun archivePom(expected: String, vararg options: String) =
@@ -83,7 +83,7 @@ internal class CacheCompatibilityFunctionalTest : StringSpec({
             val remoteName = AtomicReference("First")
             val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
             server.createContext("/metadata") { exchange ->
-                val body = """{"name":"${remoteName.get()}"}""".toByteArray()
+                val body = "name: ${remoteName.get()}".toByteArray()
                 exchange.sendResponseHeaders(200, body.size.toLong())
                 exchange.responseBody.use { it.write(body) }
             }
@@ -91,7 +91,7 @@ internal class CacheCompatibilityFunctionalTest : StringSpec({
             try {
                 project.archiveProject(
                     """
-                    from(uri("http://127.0.0.1:${server.address.port}/metadata/${this.name}")) {
+                    fromYaml(uri("http://127.0.0.1:${server.address.port}/metadata/${this.name}")) {
                         allowInsecureProtocol = true
                         cacheFor = java.time.Duration.ZERO
                     }

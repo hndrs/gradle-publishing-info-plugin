@@ -9,7 +9,13 @@ import org.gradle.api.publish.maven.MavenPomDeveloper
 import org.gradle.api.publish.maven.MavenPomLicense
 import org.gradle.api.publish.maven.MavenPomMailingList
 
-/** Fill gaps in the explicit DSL, starting with the last import. */
+/**
+ * Fills gaps in one settings or project DSL block. Reading [documents] in reverse
+ * gives later imports priority while preserving explicit DSL values.
+ *
+ * A null field leaves earlier values available. Properties merge by key, and the
+ * last non-null list wins in full, including an empty list.
+ */
 internal fun PublishingInfoExtension.applyImports(documents: List<MetadataDocument>, objects: ObjectFactory) {
     for (document in documents.asReversed()) {
         name.fallback(document.name)
@@ -97,7 +103,7 @@ private fun Property<String>.fallback(value: String?) {
 
 private fun <T : Any, D> ListProperty<T>.fallback(entries: List<D>?, create: (D) -> T) {
     if (entries == null) return
-    // An explicit empty list wins too. Preserve the result when shared conventions are applied later.
     convention(entries.map(create))
+    // Make the winning list explicit before inheritSections replaces the convention.
     set(get())
 }

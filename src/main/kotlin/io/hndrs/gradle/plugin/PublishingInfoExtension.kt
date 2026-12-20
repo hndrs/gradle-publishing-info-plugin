@@ -1,5 +1,6 @@
 package io.hndrs.gradle.plugin
 
+import io.hndrs.gradle.plugin.imports.MetadataFormat
 import io.hndrs.gradle.plugin.imports.MetadataSource
 import io.hndrs.gradle.plugin.imports.RemoteMetadata
 import org.gradle.api.Action
@@ -37,15 +38,22 @@ abstract class PublishingInfoExtension @Inject constructor(private val objects: 
 
     internal val imports = mutableListOf<MetadataSource>()
 
-    /** Import defaults from a JSON file. Explicit DSL values always win. */
-    fun from(file: File) {
-        imports += MetadataSource(file.toURI())
+    /** Import JSON defaults from a local file. Explicit DSL values always win. */
+    fun fromJson(file: File) = fromJson(file.toURI())
+
+    /** Import JSON from a URL, including endpoints without a file extension. */
+    @JvmOverloads
+    fun fromJson(uri: URI, configure: Action<RemoteMetadata> = Action {}) {
+        imports += MetadataSource(uri, MetadataFormat.JSON, RemoteMetadata().also(configure::execute))
     }
 
-    /** Import JSON from a URL. HTTPS is required unless explicitly disabled. */
+    /** Import YAML defaults using the same metadata schema as [fromJson]. */
+    fun fromYaml(file: File) = fromYaml(file.toURI())
+
+    /** Import YAML from a URL, including endpoints without a file extension. */
     @JvmOverloads
-    fun from(uri: URI, configure: Action<RemoteMetadata> = Action {}) {
-        imports += MetadataSource(uri, RemoteMetadata().also(configure::execute))
+    fun fromYaml(uri: URI, configure: Action<RemoteMetadata> = Action {}) {
+        imports += MetadataSource(uri, MetadataFormat.YAML, RemoteMetadata().also(configure::execute))
     }
 
     fun organization(action: Action<MavenPomOrganization>) = organization.configure(action)

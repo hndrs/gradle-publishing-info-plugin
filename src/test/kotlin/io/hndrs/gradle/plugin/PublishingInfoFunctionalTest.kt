@@ -14,6 +14,52 @@ import java.net.InetSocketAddress
 import java.util.concurrent.atomic.AtomicInteger
 
 internal class PublishingInfoFunctionalTest : StringSpec({
+    "YAML and JSON share precedence, project overrides and configuration cache invalidation" {
+        withProject {
+            importProject(
+                shared = """
+                    fromJson(file("company.json"))
+                    fromYaml(file("library.yml"))
+                """,
+                local = """
+                    fromYaml(file("project"))
+                    organization { name = "Project" }
+                """
+            )
+            resolve("company.json").writeText(
+                """{"name":"Company","organization":{"url":"https://example.org"},"licenses":[{"name":"MIT"}]}"""
+            )
+            val library = resolve("library.yml")
+            library.writeText(
+                """
+                name: Library
+                inceptionYear: "2021"
+                licenses: []
+                developers:
+                  - id: alice
+                    roles: [maintainer]
+                """.trimIndent()
+            )
+            resolve("project").writeText("organization: {name: Team}\ndescription: Local")
+            val task = "generatePomFileForLibraryPublication"
+            runner(task).build()
+            assertSoftly(pom("library")) {
+                value("name") shouldBe "Library"
+                value("description") shouldBe "Local"
+                value("inceptionYear") shouldBe "2021"
+                value("organization/name") shouldBe "Project"
+                value("organization/url") shouldBe "https://example.org"
+                value("count(licenses/license)") shouldBe "0"
+                value("developers/developer/id") shouldBe "alice"
+                value("developers/developer/roles/role") shouldBe "maintainer"
+            }
+            runner(task).build().output shouldContain "Reusing configuration cache"
+            library.writeText("name: Changed")
+            runner(task).build()
+            pom("library").value("name") shouldBe "Changed"
+        }
+    }
+
     "remote imports pick up changed metadata on refresh and reuse it offline" {
         withProject {
             val requests = AtomicInteger()
@@ -33,7 +79,7 @@ internal class PublishingInfoFunctionalTest : StringSpec({
             try {
                 val url = "http://127.0.0.1:${server.address.port}/metadata/${this.name}"
                 importProject("""
-                    from(uri("$url")) {
+                    fromJson(uri("$url")) {
                         allowInsecureProtocol = true
                     }
                 """)
@@ -58,7 +104,7 @@ internal class PublishingInfoFunctionalTest : StringSpec({
                 pom("library").value("name") shouldBe "Updated"
                 requests.get() shouldBe 2
                 importProject("""
-                    from(uri("$url")) {
+                    fromJson(uri("$url")) {
                         allowInsecureProtocol = true
                         cacheFor = java.time.Duration.ZERO
                     }
@@ -79,7 +125,7 @@ internal class PublishingInfoFunctionalTest : StringSpec({
                 pom("library").value("name") shouldBe "Updated"
 
                 importProject("""
-                    from(uri("http://127.0.0.1:${server.address.port}/redirect")) { allowInsecureProtocol = true }
+                    fromJson(uri("http://127.0.0.1:${server.address.port}/redirect")) { allowInsecureProtocol = true }
                 """)
                 pomRunner().buildAndFail().output shouldContain "Metadata request returned HTTP 302"
                 requests.get() shouldBe 4
@@ -92,8 +138,8 @@ internal class PublishingInfoFunctionalTest : StringSpec({
     "missing credentials fail before connecting and keep secrets out of diagnostics" {
         withProject {
             importProject("""
-                from(uri("https://example.invalid/basic")) { credentials(PasswordCredentials::class, "basicRepo") }
-                from(uri("https://example.invalid/header")) { credentials(HttpHeaderCredentials::class, "headerRepo") }
+                fromJson(uri("https://example.invalid/basic")) { credentials(PasswordCredentials::class, "basicRepo") }
+                fromJson(uri("https://example.invalid/header")) { credentials(HttpHeaderCredentials::class, "headerRepo") }
             """)
             resolve("gradle.properties").writeText("basicRepoPassword=SECRET\nheaderRepoAuthHeaderValue=SECRET")
             assertSoftly(runner("help").buildAndFail().output) {
@@ -107,14 +153,14 @@ internal class PublishingInfoFunctionalTest : StringSpec({
     "unsafe URLs fail before a request is sent" {
         withProject {
             importProject("""
-                from(uri("https://example.org/info.json")) { cacheFor = java.time.Duration.ofHours(-1) }
-                from(uri("http://example.org/info.json"))
-                from(uri("https://user:SECRET@example.org/metadata"))
-                from(uri("http://example.org/header")) {
+                fromJson(uri("https://example.org/info.json")) { cacheFor = java.time.Duration.ofHours(-1) }
+                fromJson(uri("http://example.org/info.json"))
+                fromJson(uri("https://user:SECRET@example.org/metadata"))
+                fromJson(uri("http://example.org/header")) {
                     allowInsecureProtocol = true
                     credentials(HttpHeaderCredentials::class, "privateRepo")
                 }
-                from(uri("http://example.org/private")) {
+                fromJson(uri("http://example.org/private")) {
                     allowInsecureProtocol = true
                     credentials(PasswordCredentials::class, "privateRepo")
                 }
@@ -134,11 +180,11 @@ internal class PublishingInfoFunctionalTest : StringSpec({
                 """
                 name = "DSL"
                 properties.put("team", "DSL")
-                from(file("base.json"))
-                from(file("company.json"))
+                fromJson(file("base.json"))
+                fromJson(file("company.json"))
                 """,
                 """
-                from(file("project.json"))
+                fromJson(file("project.json"))
                 organization { name = "Local" }
                 contributors.empty()
                 """
@@ -205,13 +251,16 @@ internal class PublishingInfoFunctionalTest : StringSpec({
     "invalid imports report all affected sources without dumping input" {
         withProject {
             importProject("""
-                from(file("missing.json"))
-                from(file("invalid.json"))
+                fromJson(file("missing.json"))
+                fromJson(file("invalid.json"))
+                fromYaml(file("invalid.yml"))
             """)
+            resolve("invalid.yml").writeText("name: [SECRET")
             resolve("invalid.json").writeText("""{"typo":"SECRET"}""")
             assertSoftly(runner("help").buildAndFail().output) {
                 this shouldContain "Cannot read metadata file"
                 this shouldContain "Invalid JSON metadata"
+                this shouldContain "Invalid YAML metadata"
                 this shouldNotContain "SECRET"
             }
         }

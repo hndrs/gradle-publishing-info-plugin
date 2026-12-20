@@ -50,6 +50,12 @@ private val Project.mavenPublications
     get() = extensions.getByType(PublishingExtension::class.java).publications
         .withType(MavenPublication::class.java)
 
+/**
+ * Registers project overrides when `maven-publish` is applied. Provider-backed POM
+ * conventions let the build script supply values later. Project metadata takes
+ * precedence over [shared], with the project name and description as final fallbacks.
+ * Custom properties merge by key.
+ */
 internal fun Project.configurePublishingInfo(shared: PublishingInfoExtension) {
     val projectName = name
     val projectDescription = providers.provider { description }
@@ -66,7 +72,11 @@ internal fun Project.configurePublishingInfo(shared: PublishingInfoExtension) {
     }
 }
 
-// Maven's collection DSL adds entries eagerly. Wait until the project has declared its replacements.
+/**
+ * Applies nested sections once the project has declared its overrides and imports.
+ * Maven adds list entries eagerly, so we must choose the project or shared list before
+ * adding it to each POM. Entries already declared on the publication remain in place.
+ */
 internal fun Project.configurePomSections(shared: PublishingInfoExtension, overrides: PublishingInfoExtension) {
     overrides.inheritSections(shared)
     val projectPath = path
