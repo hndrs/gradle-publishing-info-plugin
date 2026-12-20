@@ -81,6 +81,29 @@ internal class PublishingShortcutsTest : StringSpec({
         }
     }
 
+    "the name-only shortcut keeps a URL supplied by an earlier organization block" {
+        val info = publishingInfo()
+        info.organization { url.set("https://example.org") }
+        info.organization("Example")
+
+        assertSoftly(info.organization.get()) {
+            name.get() shouldBe "Example"
+            url.get() shouldBe "https://example.org"
+        }
+    }
+
+    "the organization block can override the shortcut URL" {
+        val info = publishingInfo()
+        info.organization("Example", "https://example.org") {
+            url.set("https://example.org/team")
+        }
+
+        assertSoftly(info.organization.get()) {
+            name.get() shouldBe "Example"
+            url.get() shouldBe "https://example.org/team"
+        }
+    }
+
     "a developer block can use the shortcut fields to fill in an omitted ID" {
         val info = publishingInfo()
         info.developer("Alex", "alex@example.org") {
