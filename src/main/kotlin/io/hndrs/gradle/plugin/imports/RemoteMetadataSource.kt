@@ -7,6 +7,7 @@ import org.gradle.api.provider.ValueSource
 import org.gradle.api.provider.ValueSourceParameters
 import java.io.File
 import java.io.IOException
+import java.io.Serializable
 import java.net.HttpURLConnection
 import java.net.URI
 import java.nio.file.Files
@@ -14,7 +15,7 @@ import java.nio.file.StandardCopyOption
 import java.security.MessageDigest
 import java.util.HexFormat
 
-internal fun MetadataSource.download(providers: ProviderFactory, gradle: Gradle): String {
+internal fun MetadataSource.validateRemoteOptions() {
     if (uri.host == null || uri.userInfo != null || uri.fragment != null || uri.query != null) {
         throw MetadataImportException("Expected a metadata URL without credentials, query or fragment")
     }
@@ -23,10 +24,13 @@ internal fun MetadataSource.download(providers: ProviderFactory, gradle: Gradle)
         throw MetadataImportException("Use HTTPS for remote metadata")
     }
     if (options.cacheFor.isNegative) throw MetadataImportException("Expected a non-negative cache duration")
+}
+
+internal fun MetadataSource.download(providers: ProviderFactory, gradle: Gradle): String {
     val credentials = options.credentials
     val key = listOf(uri, format, credentials?.cacheType, credentials?.identity).joinToString("\n")
     val cache = File(gradle.gradleUserHomeDir, "caches/publishing-info/${key.toByteArray().sha256()}")
-    return providers.of(RemoteMetadataSource::class.java) {
+    val result = providers.of(RemoteMetadataSource::class.java) {
         parameters.uri.set(uri)
         parameters.format.set(format)
         parameters.cache.set(cache)
@@ -38,12 +42,22 @@ internal fun MetadataSource.download(providers: ProviderFactory, gradle: Gradle)
             parameters.refreshBefore.set(System.currentTimeMillis())
         }
     }.get()
+    return when (result) {
+        is Download.Success -> result.text
+        is Download.Failure -> throw MetadataImportException(result.reason)
+    }
+}
+
+// Expected download failures are values so Gradle does not also report a broken configuration cache input.
+internal sealed interface Download : Serializable {
+    data class Success(val text: String) : Download
+    data class Failure(val reason: String) : Download
 }
 
 private fun ByteArray.sha256() = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(this))
 
 /** Recheck freshness on configuration cache reuse. Only the resulting content is a build input. */
-internal abstract class RemoteMetadataSource : ValueSource<String, RemoteMetadataSource.Parameters> {
+internal abstract class RemoteMetadataSource : ValueSource<Download, RemoteMetadataSource.Parameters> {
     interface Parameters : ValueSourceParameters {
         val uri: Property<URI>
         val format: Property<MetadataFormat>
@@ -55,13 +69,21 @@ internal abstract class RemoteMetadataSource : ValueSource<String, RemoteMetadat
         val refreshBefore: Property<Long>
     }
 
-    override fun obtain(): String = try {
+    override fun obtain(): Download = try {
+        Download.Success(readMetadata())
+    } catch (failure: MetadataImportException) {
+        Download.Failure(failure.message ?: "Metadata import failed")
+    } catch (_: IOException) {
+        Download.Failure("Cannot download or cache metadata")
+    }
+
+    private fun readMetadata(): String {
         val file = parameters.cache.get()
         val offline = parameters.offline.get()
         val downloadedAt = file.lastModified()
         val age = (System.currentTimeMillis() - downloadedAt) / 1000
         val fresh = downloadedAt >= parameters.refreshBefore.getOrElse(0L) && age in 0 until parameters.ttl.get()
-        if (file.isFile && (offline || fresh)) {
+        return if (file.isFile && (offline || fresh)) {
             file.readBytes().decodeToString(throwOnInvalidSequence = true)
         } else {
             if (offline) throw MetadataImportException("No cached metadata available offline")
@@ -72,8 +94,6 @@ internal abstract class RemoteMetadataSource : ValueSource<String, RemoteMetadat
             file.store(bytes)
             text
         }
-    } catch (_: IOException) {
-        throw MetadataImportException("Cannot download or cache metadata")
     }
 
     private fun fetch(): ByteArray {

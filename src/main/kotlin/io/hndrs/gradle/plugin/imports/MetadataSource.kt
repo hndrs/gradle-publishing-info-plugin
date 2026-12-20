@@ -53,6 +53,24 @@ internal class MetadataSource(val uri: URI, val format: MetadataFormat, val opti
     }
 }
 
+/** Keep a mixed import list together so later sources still take precedence. */
+internal fun PublishingInfoExtension.prepareImports(
+    providers: ProviderFactory, gradle: Gradle, objects: ObjectFactory, findings: MetadataProblemCollector
+) {
+    if (imports.all { it.uri.scheme == "file" }) {
+        loadImports(providers, gradle, objects, findings)
+        return
+    }
+    imports.forEachIndexed { index, source ->
+        if (source.uri.scheme == "file") return@forEachIndexed
+        try {
+            source.validateRemoteOptions()
+        } catch (failure: MetadataImportException) {
+            findings.importFailure(index, source, failure)
+        }
+    }
+}
+
 /**
  * Reads queued sources after the DSL block is complete. Records each failed import
  * in [findings] so validation can report all problems for this scope together.
@@ -65,14 +83,18 @@ internal fun PublishingInfoExtension.loadImports(
         try {
             source.read(providers, gradle)
         } catch (failure: MetadataImportException) {
-            val label = if (source.uri.scheme == "file") source.uri.path?.substringAfterLast('/') else source.uri.host
-            findings.add(
-                "import ${index + 1} (${label ?: "unknown source"})", failure.message ?: "Metadata import failed",
-                "Check the source and its format against the publishing info schema.", Severity.ERROR
-            )
+            findings.importFailure(index, source, failure)
             null
         }
     }
     imports.clear()
     applyImports(documents, objects)
+}
+
+private fun MetadataProblemCollector.importFailure(index: Int, source: MetadataSource, failure: MetadataImportException) {
+    val label = if (source.uri.scheme == "file") source.uri.path?.substringAfterLast('/') else source.uri.host
+    add(
+        "import ${index + 1} (${label ?: "unknown source"})", failure.message ?: "Metadata import failed",
+        "Check the source and its format against the publishing info schema.", Severity.ERROR
+    )
 }

@@ -158,6 +158,15 @@ publishingInfo {
 }
 ```
 
+Remote metadata is resolved only for projects scheduled to generate a Maven POM.
+Tasks such as `help`, `tasks` and `assemble` can run without a cached copy or
+credentials unless they depend on POM generation. The plugin still checks URL
+and cache settings during configuration.
+
+Imports in the same settings or project block are resolved together to preserve
+their order. If a block mixes files and URLs, its file imports are deferred too.
+Local-only imports are read during configuration.
+
 Remote imports are cached in Gradle User Home for 24 hours by default.
 Use `--refresh-dependencies` to fetch again or `--offline` to use an existing copy.
 For HTTP Basic authentication, set `companyUsername` and `companyPassword` in
@@ -228,14 +237,15 @@ publishing {
 
 ### Metadata validation
 
-The plugin checks settings once and validates local overrides when each publishing
-project finishes configuration. Malformed URLs, inception
+The plugin validates the settings and project DSL during configuration.
+Deferred imports are validated when resolved. Malformed URLs, inception
 years other than four digits, and empty `license` or `developer` blocks produce
 warnings in the [Gradle Problems report](https://docs.gradle.org/current/userguide/reporting_problems.html).
 The plugin checks URL syntax locally and leaves your metadata unchanged.
 
 Custom property keys become XML element names. Invalid keys such as `bad key`
-or `1st` fail configuration, even for non-publishing tasks. Use an
+or `1st` fail validation, even for non-publishing tasks when declared directly
+in the DSL or in local-only imports. Use an
 unqualified XML name such as `project.build.sourceEncoding`. This also applies
 to developer and contributor properties. Gradle reports all invalid keys together.
 Resolve these errors first to see any remaining warnings.

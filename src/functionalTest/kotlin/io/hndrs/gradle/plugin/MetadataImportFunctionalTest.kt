@@ -60,7 +60,8 @@ internal class MetadataImportFunctionalTest : StringSpec({
                 fromJson(uri("https://example.invalid/header")) { credentials(HttpHeaderCredentials::class, "headerRepo") }
             """)
             resolve("gradle.properties").writeText("basicRepoPassword=SECRET\nheaderRepoAuthHeaderValue=SECRET")
-            assertSoftly(runner("help").buildAndFail().output) {
+            runner("help").build()
+            assertSoftly(pomRunner().buildAndFail().output) {
                 this shouldContain "Missing metadata credentials (settings: import 1"
                 this shouldContain "Missing metadata credentials (settings: import 2"
                 this shouldNotContain "SECRET"
