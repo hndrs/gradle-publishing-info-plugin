@@ -8,7 +8,7 @@ import java.security.KeyStore
 import javax.net.ssl.KeyManagerFactory
 import javax.net.ssl.SSLContext
 
-/** Trust a temporary loopback certificate only in this project's Gradle daemon. */
+/** Trust a temporary loopback certificate only in the test projects that copy the generated Gradle properties. */
 internal fun File.metadataServer(): HttpsServer {
     val password = "changeit".toCharArray()
     val keyStore = resolve("server.p12")
@@ -38,5 +38,17 @@ internal fun File.metadataServer(): HttpsServer {
     )
     return HttpsServer.create(InetSocketAddress("127.0.0.1", 0), 0).apply {
         httpsConfigurator = HttpsConfigurator(context)
+        createContext("/metadata") { exchange ->
+            val headers = exchange.requestHeaders
+            val metadata = when {
+                headers.getFirst("Authorization") == "Basic dXNlcjpwYXNz" -> """{"name":"Basic"}"""
+                headers.getFirst("Authorization") == "Bearer test-token" -> """{"description":"Bearer"}"""
+                headers.getFirst("Private-Token") == "other-token" -> """{"organization":{"name":"Private"}}"""
+                else -> null
+            }
+            val bytes = (metadata ?: "confidential response").toByteArray()
+            exchange.sendResponseHeaders(if (metadata == null) 401 else 200, bytes.size.toLong())
+            exchange.responseBody.use { it.write(bytes) }
+        }
     }
 }
