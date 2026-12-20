@@ -12,6 +12,11 @@ permissions:
 
 jobs:
   check:
+    name: Gradle ${{ matrix.gradle }}
+    strategy:
+      fail-fast: false
+      matrix:
+        gradle: ["8.14.9", "9.0.0", "wrapper"]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -23,16 +28,16 @@ jobs:
           java-version: 17
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
 
-      - name: Run TestKit on the Gradle 8 and 9 baselines
-        run: ./gradlew compatibilityTest --continue
+      - name: Test plugin behavior and published consumers
+        if: matrix.gradle != 'wrapper'
+        run: ./gradlew test --tests '*FunctionalTest' consumerTest -PtestGradleVersion=${{ matrix.gradle }} --continue
 
-      - name: Verify the published plugin in Kotlin and Groovy consumer builds
-        run: ./gradlew consumerTest
-
-      - name: Build, test with the wrapper version and generate coverage
-        run: ./gradlew build jacocoTestReport
+      - name: Build, test published consumers and generate coverage
+        if: matrix.gradle == 'wrapper'
+        run: ./gradlew build consumerTest jacocoTestReport --continue
 
       - name: Analyze with SonarQube when credentials are available
+        if: matrix.gradle == 'wrapper'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}

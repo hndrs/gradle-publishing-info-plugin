@@ -13,39 +13,37 @@ import javax.xml.xpath.XPathFactory
 import kotlin.io.path.createTempDirectory
 
 internal class PublishedPluginTest : StringSpec({
-    for (version in System.getProperty("consumerVersions").split(',')) {
-        "Gradle $version publishes all Kotlin DSL modules with the packaged JSON and YAML parsers" {
-            withConsumer("kotlin", version) { runner ->
-                runner.build()
-                runner.build().output shouldContain "Configuration cache entry reused."
-                val modules = listOf("sample", "subproject1", "subproject2")
-                publishedArtifacts() shouldBe modules.sorted()
-                for (module in modules) {
-                    assertSoftly(publication(module)) {
-                        value("name") shouldBe module
-                        value("organization/name") shouldBe if (module == "subproject1") "Module team" else "Example"
-                        value("organization/url") shouldBe "https://example.org"
-                        value("count(licenses/license)") shouldBe "1"
-                        value("licenses/license/name") shouldBe "MIT"
-                    }
+    "publishes all Kotlin DSL modules with the packaged JSON and YAML parsers" {
+        withConsumer("kotlin") { runner ->
+            runner.build()
+            runner.build().output shouldContain "Configuration cache entry reused."
+            val modules = listOf("sample", "subproject1", "subproject2")
+            publishedArtifacts() shouldBe modules.sorted()
+            for (module in modules) {
+                assertSoftly(publication(module)) {
+                    value("name") shouldBe module
+                    value("organization/name") shouldBe if (module == "subproject1") "Module team" else "Example"
+                    value("organization/url") shouldBe "https://example.org"
+                    value("count(licenses/license)") shouldBe "1"
+                    value("licenses/license/name") shouldBe "MIT"
                 }
             }
         }
+    }
 
-        "Gradle $version publishes Groovy DSL metadata with publication overrides" {
-            withConsumer("groovy", version) { runner ->
-                runner.build()
-                publishedArtifacts() shouldBe listOf("groovy-library")
-                assertSoftly(publication("groovy-library")) {
-                    value("name") shouldBe "Publication name"
-                    value("organization/name") shouldBe "Example"
-                }
+    "publishes Groovy DSL metadata with publication overrides" {
+        withConsumer("groovy") { runner ->
+            runner.build()
+            publishedArtifacts() shouldBe listOf("groovy-library")
+            assertSoftly(publication("groovy-library")) {
+                value("name") shouldBe "Publication name"
+                value("organization/name") shouldBe "Example"
             }
         }
     }
 })
 
-private fun withConsumer(fixture: String, version: String, verify: File.(GradleRunner) -> Unit) {
+private fun withConsumer(fixture: String, verify: File.(GradleRunner) -> Unit) {
     val directory = createTempDirectory("published-plugin-").toFile()
     try {
         val source = requireNotNull(PublishedPluginTest::class.java.getResource("/$fixture"))
@@ -53,7 +51,7 @@ private fun withConsumer(fixture: String, version: String, verify: File.(GradleR
         val repository = directory.resolve("repository")
         // Resolve via the plugin marker. Injecting the plugin classpath would bypass the publication.
         val runner = GradleRunner.create()
-            .withGradleVersion(version)
+            .apply { System.getProperty("testGradleVersion")?.let { withGradleVersion(it) } }
             .withProjectDir(directory)
             .withArguments(
                 "publishToMavenLocal", "-Dmaven.repo.local=$repository",

@@ -60,24 +60,6 @@ tasks.test {
     }
 }
 
-val compatibilityVersions = listOf("8.14.9", "9.0.0")
-
-val compatibilityTest = tasks.register("compatibilityTest") {
-    group = "verification"
-    description = "Run TestKit against the supported Gradle baselines."
-}
-
-compatibilityVersions.forEach { target ->
-    val verify = tasks.register<Test>("functionalTestGradle$target") {
-        testClassesDirs = sourceSets.test.get().output.classesDirs
-        classpath = sourceSets.test.get().runtimeClasspath
-        useJUnitPlatform()
-        filter.includeTestsMatching("*FunctionalTest")
-        systemProperty("testGradleVersion", target)
-    }
-    compatibilityTest.configure { dependsOn(verify) }
-}
-
 val pluginRepository = layout.buildDirectory.dir("test-plugin-repository")
 publishing.repositories.maven {
     name = "testPlugin"
@@ -116,7 +98,9 @@ tasks.register<Test>("consumerTest") {
     useJUnitPlatform()
     systemProperty("pluginRepository", pluginRepository.get().asFile.absolutePath)
     systemProperty("pluginVersion", project.version.toString())
-    systemProperty("consumerVersions", (compatibilityVersions + gradle.gradleVersion).joinToString(","))
+    providers.gradleProperty("testGradleVersion").orNull?.let {
+        systemProperty("testGradleVersion", it)
+    }
 }
 
 jacoco {
