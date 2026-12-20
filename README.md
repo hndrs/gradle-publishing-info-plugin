@@ -1,8 +1,9 @@
 # Gradle Publishing Info
 
-[![Gradle Plugin Portal](https://img.shields.io/maven-metadata/v?color=green&label=GRADLE%20PLUGIN&metadataUrl=https%3A%2F%2Fplugins.gradle.org%2Fm2%2Fio%2Fhndrs%2Fpublishing-info%2Fio.hndrs.publishing-info.gradle.plugin%2Fmaven-metadata.xml&style=for-the-badge)](https://plugins.gradle.org/plugin/io.hndrs.publishing-info)
-[![Coverage](https://img.shields.io/sonar/coverage/hndrs_gradle-publishing-info-plugin?server=https%3A%2F%2Fsonarcloud.io&style=for-the-badge)](https://sonarcloud.io/dashboard?id=hndrs_gradle-publishing-info-plugin)
-[![Sponsor](https://img.shields.io/static/v1?logo=GitHub&label=Sponsor&message=%E2%9D%A4&color=ff69b4&style=for-the-badge)](https://github.com/sponsors/marvinschramm)
+[![Gradle Plugin Portal](https://img.shields.io/gradle-plugin-portal/v/io.hndrs.publishing-info?style=flat&logo=gradle&logoColor=white&label=Plugin%20Portal&color=087E83)](https://plugins.gradle.org/plugin/io.hndrs.publishing-info)
+[![CI](https://img.shields.io/github/actions/workflow/status/hndrs/gradle-publishing-info-plugin/test.yml?branch=main&style=flat&logo=githubactions&logoColor=white&label=CI)](https://github.com/hndrs/gradle-publishing-info-plugin/actions/workflows/test.yml)
+[![Coverage](https://img.shields.io/sonar/coverage/hndrs_gradle-publishing-info-plugin?server=https%3A%2F%2Fsonarcloud.io&style=flat&logo=sonar&logoColor=white&label=Coverage)](https://sonarcloud.io/dashboard?id=hndrs_gradle-publishing-info-plugin)
+[![MIT license](https://img.shields.io/badge/License-MIT-087E83?style=flat)](LICENSE)
 
 **Define your Maven POM metadata once and share it across every publication in your Gradle build.**
 
@@ -169,3 +170,7 @@ this checkout. Run this command from the repository root.
 
 Inspect `sample/build/publications/sample/pom-default.xml` or run
 `./gradlew -p sample tasks --all` to find the subprojects' POM tasks.
+
+---
+
+[Support development on GitHub Sponsors](https://github.com/sponsors/marvinschramm)
