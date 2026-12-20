@@ -2,6 +2,15 @@ package io.hndrs.gradle.plugin
 
 import org.gradle.api.provider.Property
 
+/**
+ * Fills missing project sections from [shared] after project imports and validation.
+ *
+ * Organization, SCM, issue management and CI inherit individual fields. For example,
+ * a project can change the organization name and still inherit its URL.
+ *
+ * Each list inherits as a whole. A project list replaces the shared list, even when
+ * explicitly empty. Entries declared directly on a publication are handled separately.
+ */
 internal fun PublishingInfoExtension.inheritSections(shared: PublishingInfoExtension) {
     licenses.convention(shared.licenses)
     developers.convention(shared.developers)

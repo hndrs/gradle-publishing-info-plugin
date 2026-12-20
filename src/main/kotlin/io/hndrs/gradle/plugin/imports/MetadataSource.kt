@@ -53,6 +53,10 @@ internal class MetadataSource(val uri: URI, val format: MetadataFormat, val opti
     }
 }
 
+/**
+ * Reads queued sources after the DSL block is complete. Records each failed import
+ * in [findings] so validation can report all problems for this scope together.
+ */
 internal fun PublishingInfoExtension.loadImports(
     providers: ProviderFactory, gradle: Gradle, objects: ObjectFactory, findings: MetadataProblemCollector
 ) {
