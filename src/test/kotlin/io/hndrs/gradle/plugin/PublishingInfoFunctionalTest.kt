@@ -39,17 +39,24 @@ internal class PublishingInfoFunctionalTest : StringSpec({
                         allowInsecureProtocol = true
                     }
                 """)
-                val task = "generatePomFileForLibraryPublication"
-                runner(task, "--offline").buildAndFail().output shouldContain "No cached metadata available offline"
+                fun pomRunner(vararg options: String) =
+                    runner("generatePomFileForLibraryPublication", "--build-cache", *options)
+
+                pomRunner("--offline").buildAndFail().output shouldContain "No cached metadata available offline"
                 requests.get() shouldBe 0
-                runner(task).build()
+                pomRunner().build()
                 pom("library").value("name") shouldBe "Remote"
-                runner(task).build().output shouldContain "Reusing configuration cache"
-                runner(task, "--offline").build()
+                pomRunner().build().output shouldContain "Reusing configuration cache"
+                pomRunner("--offline").build()
                 requests.get() shouldBe 1
-                runner(task, "--refresh-dependencies").build()
+                pomRunner("--refresh-dependencies").build()
                 pom("library").value("name") shouldBe "Updated"
-                runner(task, "--offline").build()
+                repeat(2) {
+                    pomRunner().build().output shouldContain "Reusing configuration cache"
+                    pom("library").value("name") shouldBe "Updated"
+                    requests.get() shouldBe 2
+                }
+                pomRunner("--offline").build()
                 pom("library").value("name") shouldBe "Updated"
                 requests.get() shouldBe 2
                 importProject("""
@@ -58,16 +65,25 @@ internal class PublishingInfoFunctionalTest : StringSpec({
                         cacheFor = java.time.Duration.ZERO
                     }
                 """)
-                runner(task).build()
+                pomRunner().build()
                 requests.get() shouldBe 3
-                runner(task, "--offline").build()
+                pomRunner("--offline").build()
                 requests.get() shouldBe 3
-                runner(task).build()
+                pomRunner().build()
                 requests.get() shouldBe 4
+                server.removeContext("/metadata")
+                server.createContext("/metadata") { exchange ->
+                    exchange.sendResponseHeaders(503, -1)
+                    exchange.close()
+                }
+                pomRunner("--refresh-dependencies").buildAndFail().output shouldContain "Metadata request returned HTTP 503"
+                pomRunner("--offline").build()
+                pom("library").value("name") shouldBe "Updated"
+
                 importProject("""
                     from(uri("http://127.0.0.1:${server.address.port}/redirect")) { allowInsecureProtocol = true }
                 """)
-                runner(task).buildAndFail().output shouldContain "Metadata request returned HTTP 302"
+                pomRunner().buildAndFail().output shouldContain "Metadata request returned HTTP 302"
                 requests.get() shouldBe 4
             } finally {
                 server.stop(0)

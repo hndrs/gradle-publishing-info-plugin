@@ -32,7 +32,10 @@ internal fun MetadataSource.download(providers: ProviderFactory, gradle: Gradle)
         parameters.ttl.set(options.cacheFor.seconds)
         credentials?.configure(parameters, providers)
         parameters.offline.set(gradle.startParameter.isOffline)
-        parameters.refresh.set(gradle.startParameter.isRefreshDependencies)
+        // Gradle replays these parameters on configuration cache hits. Only invalidate older downloads.
+        if (gradle.startParameter.isRefreshDependencies) {
+            parameters.refreshBefore.set(System.currentTimeMillis())
+        }
     }.get()
 }
 
@@ -47,14 +50,16 @@ internal abstract class RemoteMetadataSource : ValueSource<String, RemoteMetadat
         val headerName: Property<String>
         val headerValue: Property<String>
         val offline: Property<Boolean>
-        val refresh: Property<Boolean>
+        val refreshBefore: Property<Long>
     }
 
     override fun obtain(): String = try {
         val file = parameters.cache.get()
         val offline = parameters.offline.get()
-        val age = (System.currentTimeMillis() - file.lastModified()) / 1000
-        if (file.isFile && (offline || !parameters.refresh.get() && age in 0 until parameters.ttl.get())) {
+        val downloadedAt = file.lastModified()
+        val age = (System.currentTimeMillis() - downloadedAt) / 1000
+        val fresh = downloadedAt >= parameters.refreshBefore.getOrElse(0L) && age in 0 until parameters.ttl.get()
+        if (file.isFile && (offline || fresh)) {
             file.readBytes().decodeToString(throwOnInvalidSequence = true)
         } else {
             if (offline) throw MetadataImportException("No cached metadata available offline")
