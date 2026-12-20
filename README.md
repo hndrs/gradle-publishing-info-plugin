@@ -89,9 +89,7 @@ publishingInfo {
 Use UTF-8 and quote string values, including years. A field set to `null` behaves
 like an omitted field and preserves inherited values. List entries and custom
 property values cannot be `null`.
-Later imports override earlier ones. Explicit DSL values win within the same
-block regardless of order. Lists replace entire lists, including `[]` to clear one.
-Project imports override settings.
+See [Defaults and overrides](#defaults-and-overrides) for how imports combine with the DSL.
 
 ```kotlin
 publishingInfo {
@@ -118,6 +116,28 @@ Settings supply defaults for the whole build. In a project that applies
 `maven-publish`, use `publishingInfo` in `build.gradle.kts` to override those defaults
 for all its Maven publications. Apply the publishing info plugin only in settings.
 
+For each field, the highest-priority source that supplies a value wins.
+
+| Priority | Source |
+| --- | --- |
+| 1 | Publication-specific `pom { }` |
+| 2 | Project `publishingInfo { }` DSL |
+| 3 | Project JSON imports |
+| 4 | Settings `publishingInfo { }` DSL |
+| 5 | Settings JSON imports |
+| 6 | Gradle project name and description |
+
+Within each scope, later imports override earlier ones, whether local or remote.
+Explicit DSL values win regardless of declaration order.
+
+- Organization, SCM, issue management and CI management inherit individual fields.
+  Custom properties merge by key. Use `pom.properties.put(key, value)` for one publication.
+- Licenses, developers, contributors and mailing lists each replace the entire
+  lower-priority list. Repeated DSL blocks build the replacement list.
+  Use `[]` in JSON or `licenses.empty()` in the DSL to clear a list.
+  Entries declared directly in a publication's `pom { }` are added
+  to the resolved list.
+
 ```kotlin
 plugins {
     java
@@ -138,15 +158,6 @@ publishing {
     }
 }
 ```
-
-- Explicit POM fields take precedence over project values, then settings.
-  When neither supplies a name or description, Gradle uses the project's own.
-- Organization, SCM, issue management and CI management inherit individual fields.
-  Custom properties merge by key. Use `pom.properties.put(key, value)` for one publication.
-- Licenses, developers, contributors and mailing lists each inherit their shared list
-  until you declare a local entry. Repeated local blocks build the replacement list.
-  Use `licenses.empty()`, `developers.empty()`, `contributors.empty()` or `mailingLists.empty()`
-  to clear a list. Entries declared directly in a publication's POM are additional.
 
 ### Metadata validation
 
