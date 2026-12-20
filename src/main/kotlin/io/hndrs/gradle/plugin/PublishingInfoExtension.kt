@@ -2,6 +2,7 @@ package io.hndrs.gradle.plugin
 
 import org.gradle.api.Action
 import org.gradle.api.model.ObjectFactory
+import org.gradle.api.problems.Problems
 import org.gradle.api.provider.ListProperty
 import org.gradle.api.provider.MapProperty
 import org.gradle.api.provider.Property
@@ -16,6 +17,10 @@ import org.gradle.api.publish.maven.MavenPomScm
 import javax.inject.Inject
 
 abstract class PublishingInfoExtension @Inject constructor(private val objects: ObjectFactory) {
+
+    // Gradle 9.0 cannot isolate a Problems service captured from settings in a project callback.
+    @get:Inject
+    internal abstract val problems: Problems
 
     abstract val name: Property<String>
     abstract val description: Property<String>

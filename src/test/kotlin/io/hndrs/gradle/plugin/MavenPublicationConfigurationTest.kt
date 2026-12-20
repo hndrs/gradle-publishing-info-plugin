@@ -55,6 +55,27 @@ internal class MavenPublicationConfigurationTest : StringSpec({
         }
     }
 
+    "a project can add a section absent from settings and explicitly clear shared lists" {
+        val project = ProjectBuilder.builder().build()
+        val defaults = project.objects.newInstance(PublishingInfoExtension::class.java).apply {
+            license { name.set("MIT") }
+            developer { id.set("shared") }
+        }
+        val overrides = project.objects.newInstance(PublishingInfoExtension::class.java).apply {
+            organization { name.set("Local") }
+            licenses.empty()
+            developers.set(emptyList())
+        }
+        overrides.inheritSections(defaults)
+
+        assertSoftly(overrides) {
+            organization.get().name.get() shouldBe "Local"
+            licenses.get().size shouldBe 0
+            developers.get().size shouldBe 0
+        }
+        defaults.organization.orNull.shouldBeNull()
+    }
+
     "issue management keeps an explicit system and fills the URL" {
         val pom = sectionPom { defaults ->
             defaults.issueManagement {
@@ -183,6 +204,7 @@ internal class MavenPublicationConfigurationTest : StringSpec({
         project.configurePublishingInfo(defaults)
         project.pluginManager.apply("maven-publish")
         project.publication("library")
+        project.configurePomSections(defaults, project.extensions.getByType(PublishingInfoExtension::class.java))
         project.tasks.named("generatePomFileForLibraryPublication", GenerateMavenPom::class.java).get().doGenerate()
 
         assertSoftly(project.projectDir.pom("library")) {

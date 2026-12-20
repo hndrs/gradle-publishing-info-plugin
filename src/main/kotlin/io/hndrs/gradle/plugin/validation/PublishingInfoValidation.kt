@@ -3,7 +3,7 @@ package io.hndrs.gradle.plugin.validation
 import io.hndrs.gradle.plugin.PublishingInfoExtension
 import org.gradle.api.problems.Problems
 
-internal fun PublishingInfoExtension.validate(problems: Problems) {
+internal fun PublishingInfoExtension.validate(problems: Problems = this.problems) {
     val findings = MetadataProblemCollector(problems)
     with(MetadataValidator(findings)) {
         checkYear(inceptionYear.orNull)

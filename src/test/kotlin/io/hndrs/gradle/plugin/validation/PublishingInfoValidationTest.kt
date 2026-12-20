@@ -12,11 +12,9 @@ import org.gradle.api.problems.Problem
 import org.gradle.api.problems.ProblemReporter
 import org.gradle.api.problems.Problems
 import org.gradle.testfixtures.ProjectBuilder
-import javax.inject.Inject
 
 internal class PublishingInfoValidationTest : StringSpec({
     val project = ProjectBuilder.builder().build()
-    val problems = project.objects.newInstance(ProblemServices::class.java).problems
 
     fun newInfo() = project.objects.newInstance(PublishingInfoExtension::class.java)
 
@@ -36,11 +34,11 @@ internal class PublishingInfoValidationTest : StringSpec({
     "the reporter keeps warnings nonfatal and reports all invalid property names together" {
         val info = newInfo()
         info.inceptionYear.set("invalid")
-        info.validate(problems)
+        info.validate()
 
         info.properties.put("bad key", "value")
         info.properties.put("2nd", "value")
-        val failure = shouldThrow<GradleException> { info.validate(problems) }
+        val failure = shouldThrow<GradleException> { info.validate() }
         assertSoftly(failure.message.orEmpty()) {
             this shouldContain "bad key"
             this shouldContain "2nd"
@@ -114,7 +112,7 @@ internal class PublishingInfoValidationTest : StringSpec({
             developer { properties.put("bad key", "value") }
             contributor { properties.put("unknown:prefix", "value") }
         }
-        val failure = shouldThrow<GradleException> { info.validate(problems) }
+        val failure = shouldThrow<GradleException> { info.validate() }
         failure.message shouldBe """
             Invalid XML property name (1invalid)
             Invalid XML property name (bad key)
@@ -122,8 +120,3 @@ internal class PublishingInfoValidationTest : StringSpec({
         """.trimIndent()
     }
 })
-
-internal abstract class ProblemServices {
-    @get:Inject
-    abstract val problems: Problems
-}

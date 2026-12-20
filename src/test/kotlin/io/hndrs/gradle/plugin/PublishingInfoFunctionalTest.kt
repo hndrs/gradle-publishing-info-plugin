@@ -199,6 +199,102 @@ internal class PublishingInfoFunctionalTest : StringSpec({
         }
     }
 
+    "project metadata overrides shared defaults for eager and lazy publications only in that project" {
+        withProject {
+            copySample()
+            resolve("settings.gradle.kts").appendText(
+                "\npublishingInfo { properties.put(\"shared\", \"inherited\") }"
+            )
+            resolve("subproject1/build.gradle.kts").writeText(
+                """
+                plugins { `maven-publish` }
+                publishing.publications.create<MavenPublication>("first") {
+                    pom {
+                        name = "Explicit"
+                        properties.put("encoding", "ASCII")
+                        licenses { license { name = "Extra" } }
+                    }
+                }
+                publishingInfo {
+                    name = "Local"
+                    description = providers.provider { "Local description" }
+                    url = "https://example.org/module"
+                    inceptionYear = "2024"
+                    organization { name = "Module team" }
+                    issueManagement { system = "Local tracker" }
+                    ciManagement { url = "https://example.org/builds" }
+                    scm { tag = "v2" }
+                    properties.put("encoding", "UTF-8")
+                    properties.put("project.build.sourceEncoding", "UTF-16")
+                    license { name = "Apache-2.0" }
+                    license { name = "BSD" }
+                    developer { id = "local" }
+                    contributors.empty()
+                    mailingLists.empty()
+                }
+                publishing.publications.register<MavenPublication>("second")
+                """.trimIndent()
+            )
+            val build = runner(
+                ":subproject1:generatePomFileForFirstPublication",
+                ":subproject1:generatePomFileForSecondPublication",
+                ":subproject2:generatePomFileForSubproject2Publication"
+            )
+            build.build()
+            val module = resolve("subproject1")
+            module.resolve("build/publications").deleteRecursively()
+            build.build().output shouldContain "Configuration cache entry reused."
+            assertSoftly(module.pom("first")) {
+                value("name") shouldBe "Explicit"
+                value("properties/encoding") shouldBe "ASCII"
+                value("count(licenses/license)") shouldBe "3"
+                value("count(licenses/license[name='Extra'])") shouldBe "1"
+            }
+            assertSoftly(module.pom("second")) {
+                value("name") shouldBe "Local"
+                value("properties/encoding") shouldBe "UTF-8"
+                value("count(licenses/license)") shouldBe "2"
+            }
+            for (publication in listOf("first", "second")) {
+                assertSoftly(module.pom(publication)) {
+                    value("description") shouldBe "Local description"
+                    value("url") shouldBe "https://example.org/module"
+                    value("inceptionYear") shouldBe "2024"
+                    value("organization/name") shouldBe "Module team"
+                    value("organization/url") shouldBe "https://yourdomain.com"
+                    value("issueManagement/system") shouldBe "Local tracker"
+                    value("issueManagement/url") shouldBe "https://github.com/hndrs/gradle-publishing-info-plugin/issues"
+                    value("ciManagement/system") shouldBe "GitHub Actions"
+                    value("ciManagement/url") shouldBe "https://example.org/builds"
+                    value("scm/tag") shouldBe "v2"
+                    value("scm/url") shouldBe "https://github.com/hndrs/gradle-publishing-info-plugin"
+                    value("properties/project.build.sourceEncoding") shouldBe "UTF-16"
+                    value("properties/shared") shouldBe "inherited"
+                    value("count(licenses/license[name='Apache-2.0' or name='BSD'])") shouldBe "2"
+                    value("count(developers/developer)") shouldBe "1"
+                    value("developers/developer/id") shouldBe "local"
+                    value("count(contributors/contributor | mailingLists/mailingList)") shouldBe "0"
+                }
+            }
+            resolve("subproject2").pom("subproject2").checkSampleMetadata("subproject2")
+        }
+    }
+
+    "invalid project metadata fails validation even without a publication" {
+        withProject {
+            copySample()
+            resolve("subproject1/build.gradle.kts").writeText(
+                """
+                plugins { `maven-publish` }
+                publishingInfo {
+                    properties.put("invalid key", "value")
+                }
+                """.trimIndent()
+            )
+            runner(":subproject1:help").buildAndFail().output shouldContain "Invalid XML property name (invalid key)"
+        }
+    }
+
     "publication overrides work even when the root does not publish" {
         withProject {
             copySample()
