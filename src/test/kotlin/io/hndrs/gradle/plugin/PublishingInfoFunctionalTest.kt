@@ -10,6 +10,59 @@ import java.io.File
 import kotlin.io.path.createTempDirectory
 
 internal class PublishingInfoFunctionalTest : StringSpec({
+    "shared warnings appear once each across all sample publications and generation succeeds" {
+        withProject {
+            copySample()
+            resolve("settings.gradle.kts").appendText(
+                """
+
+                publishingInfo {
+                    inceptionYear = "yesterday"
+                    url = "https:/missing-host"
+                    license {}
+                    developer {}
+                }
+                """.trimIndent()
+            )
+            runner(
+                "generatePomFileForSamplePublication",
+                "generatePomFileForSubproject1Publication",
+                "generatePomFileForSubproject2Publication"
+            ).build()
+
+            val report = resolve("build/reports/problems/problems-report.html").readText()
+            assertSoftly(report) {
+                for (label in listOf(
+                    "Invalid inception year in publishingInfo.inceptionYear",
+                    "Invalid URL in publishingInfo.url",
+                    "Empty license in publishingInfo.license[1]",
+                    "Empty developer in publishingInfo.developer[1]"
+                )) {
+                    Regex(Regex.escape(label)).findAll(this).count() shouldBe 1
+                }
+                this shouldContain "Use a four-digit year such as 2021."
+            }
+            pom("sample").value("inceptionYear") shouldBe "yesterday"
+        }
+    }
+
+    "invalid XML property names fail with an actionable diagnostic" {
+        withProject {
+            resolve("settings.gradle.kts").writeText(
+                """
+                plugins { id("io.hndrs.publishing-info") }
+                publishingInfo { properties.put("bad key", "value") }
+                """.trimIndent()
+            )
+            val result = runner("help").buildAndFail()
+            result.output shouldContain """Invalid XML property name in publishingInfo.properties["bad key"]"""
+            assertSoftly(resolve("build/reports/problems/problems-report.html").readText()) {
+                this shouldContain "\"severity\":\"ERROR\""
+                this shouldContain "Use an XML element name such as project.build.sourceEncoding."
+            }
+        }
+    }
+
     "a standalone project applies its metadata to every Maven publication" {
         withProject {
             resolve("settings.gradle.kts").writeText(
