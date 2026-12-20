@@ -18,10 +18,21 @@ internal class PublishedPluginTest : StringSpec({
             val modules = listOf("sample", "subproject1", "subproject2")
             publishedArtifacts() shouldBe modules.sorted()
             for (module in modules) {
+                val overridden = module == "subproject1"
                 assertSoftly(publication(module)) {
                     value("name") shouldBe module
-                    value("organization/name") shouldBe if (module == "subproject1") "Module team" else "Example"
+                    value("organization/name") shouldBe if (overridden) "Module team" else "Example"
                     value("organization/url") shouldBe "https://example.org"
+                    value("scm/tag") shouldBe if (overridden) "module-tag" else "shared-tag"
+                    value("scm/url") shouldBe "https://github.com/example/library"
+                    value("issueManagement/system") shouldBe if (overridden) "Module tracker" else "Shared tracker"
+                    value("issueManagement/url") shouldBe "https://example.org/issues"
+                    value("ciManagement/system") shouldBe "Shared CI"
+                    value("ciManagement/url") shouldBe if (overridden) {
+                        "https://example.org/module/ci"
+                    } else {
+                        "https://example.org/ci"
+                    }
                     value("count(licenses/license)") shouldBe "1"
                     value("licenses/license/name") shouldBe "MIT"
                 }
@@ -48,7 +59,9 @@ internal class PublishedPluginTest : StringSpec({
                 value("count(contributors/contributor)") shouldBe "1"
                 value("contributors/contributor/name") shouldBe "Pat"
                 value("contributors/contributor/email") shouldBe "pat@example.org"
-                value("organization/name") shouldBe "Example"
+                value("organization/name") shouldBe "Publication team"
+                value("scm/url") shouldBe "https://example.org/source"
+                value("scm/connection") shouldBe "scm:git:https://bitbucket.org/example/library.git"
                 value("organization/url") shouldBe "https://example.org"
             }
         }

@@ -2,6 +2,7 @@ package io.hndrs.gradle.plugin
 
 import org.gradle.api.provider.ListProperty
 import org.gradle.api.provider.Property
+import org.gradle.api.provider.Provider
 
 /**
  * Fills missing project sections from [shared] after project imports and validation.
@@ -19,24 +20,28 @@ internal fun PublishingInfoExtension.inheritSections(shared: PublishingInfoExten
     mailingLists.inherit(shared.mailingLists)
 
     organization.inherit(shared.organization) {
-        name.convention(it.name)
-        url.convention(it.url)
+        name.inherit(it.name)
+        url.inherit(it.url)
     }
     scm.inherit(shared.scm) {
-        // Keep project repository shortcuts ahead of settings defaults.
-        if (!connection.isPresent) connection.convention(it.connection)
-        if (!developerConnection.isPresent) developerConnection.convention(it.developerConnection)
-        if (!url.isPresent) url.convention(it.url)
-        tag.convention(it.tag)
+        connection.inherit(it.connection)
+        developerConnection.inherit(it.developerConnection)
+        url.inherit(it.url)
+        tag.inherit(it.tag)
     }
     issueManagement.inherit(shared.issueManagement) {
-        system.convention(it.system)
-        url.convention(it.url)
+        system.inherit(it.system)
+        url.inherit(it.url)
     }
     ciManagement.inherit(shared.ciManagement) {
-        system.convention(it.system)
-        url.convention(it.url)
+        system.inherit(it.system)
+        url.inherit(it.url)
     }
+}
+
+/** Fill a missing field without replacing a convention supplied by the more specific scope. */
+internal fun Property<String>.inherit(defaultValue: Provider<String>) {
+    if (!isPresent) convention(defaultValue)
 }
 
 // Gradle supplies an empty convention by default. Keep nonempty project conventions,
