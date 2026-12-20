@@ -32,7 +32,7 @@ class PublishingInfoPlugin @Inject constructor(private val settingsObjects: Obje
             shared.validate(findings)
             if (shared.imports.isNotEmpty()) {
                 // Isolation snapshots an implicit empty list as an explicit override. Preserve absence.
-                shared.metadataLists.forEach { it.unsetConvention() }
+                shared.metadataLists.filter { it.get().isEmpty() }.forEach { it.unsetConvention() }
             } else if (log.isDebugEnabled) {
                 log.debug("[publishing-info] {}", shared.metadataSummary())
             }

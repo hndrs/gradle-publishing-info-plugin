@@ -7,6 +7,61 @@ import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
 
 internal class MetadataImportFunctionalTest : StringSpec({
+    "replacement lists preserve repeated entries and publication additions" {
+        withProject {
+            importProject(
+                shared = """
+                    license("Apache-2.0")
+                    developer("Shared")
+                    contributor("Shared")
+                    mailingList { name = "Shared" }
+                """,
+                local = """
+                    fromJson(file("metadata.json"))
+                    license("MIT")
+                    license("MIT")
+                    contributor("Pat")
+                    contributor("Pat")
+                """
+            )
+            resolve("metadata.json").writeText(
+                """
+                {
+                    "licenses": [{"name":"Ignored"}],
+                    "developers": [{"name":"Alex"},{"name":"Lee"},{"name":"Alex"}],
+                    "contributors": [],
+                    "mailingLists": [{"name":"News"},{"name":"News"}]
+                }
+                """.trimIndent()
+            )
+            resolve("build.gradle.kts").appendText(
+                """
+
+                publishing.publications.named<MavenPublication>("library") {
+                    pom.contributors { contributor { name = "Pat" } }
+                }
+                publishing.publications.register<MavenPublication>("second")
+                """.trimIndent()
+            )
+            pomRunner("generatePomFileForSecondPublication").build()
+            for (publication in listOf("library", "second")) {
+                assertSoftly(pom(publication)) {
+                    value("count(licenses/license)") shouldBe "2"
+                    value("count(licenses/license[name='MIT License'])") shouldBe "2"
+                    value("count(developers/developer)") shouldBe "3"
+                    value("developers/developer[1]/name") shouldBe "Alex"
+                    value("developers/developer[2]/name") shouldBe "Lee"
+                    value("developers/developer[3]/name") shouldBe "Alex"
+                    val expected = if (publication == "library") "3" else "2"
+                    value("count(contributors/contributor)") shouldBe expected
+                    value("count(contributors/contributor[name='Pat'])") shouldBe expected
+                    value("count(mailingLists/mailingList)") shouldBe "2"
+                    value("count(mailingLists/mailingList[name='News'])") shouldBe "2"
+                }
+            }
+        }
+    }
+
     "YAML and JSON share precedence, project overrides and configuration cache invalidation" {
         withProject {
             importProject(

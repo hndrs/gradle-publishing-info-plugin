@@ -1,5 +1,6 @@
 package io.hndrs.gradle.plugin
 
+import org.gradle.api.provider.ListProperty
 import org.gradle.api.provider.Property
 
 /**
@@ -12,10 +13,10 @@ import org.gradle.api.provider.Property
  * explicitly empty. Entries declared directly on a publication are handled separately.
  */
 internal fun PublishingInfoExtension.inheritSections(shared: PublishingInfoExtension) {
-    licenses.convention(shared.licenses)
-    developers.convention(shared.developers)
-    contributors.convention(shared.contributors)
-    mailingLists.convention(shared.mailingLists)
+    licenses.inherit(shared.licenses)
+    developers.inherit(shared.developers)
+    contributors.inherit(shared.contributors)
+    mailingLists.inherit(shared.mailingLists)
 
     organization.inherit(shared.organization) {
         name.convention(it.name)
@@ -36,6 +37,12 @@ internal fun PublishingInfoExtension.inheritSections(shared: PublishingInfoExten
         system.convention(it.system)
         url.convention(it.url)
     }
+}
+
+// Gradle supplies an empty convention by default. Keep nonempty project conventions,
+// and let Gradle preserve explicit values (including empty()) over the shared fallback.
+private fun <T : Any> ListProperty<T>.inherit(shared: ListProperty<T>) {
+    if (get().isEmpty()) convention(shared)
 }
 
 private fun <T : Any> Property<T>.inherit(shared: Property<T>, merge: T.(T) -> Unit) {
