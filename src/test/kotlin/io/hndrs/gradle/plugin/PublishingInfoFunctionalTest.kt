@@ -126,21 +126,63 @@ internal class PublishingInfoFunctionalTest : StringSpec({
         }
     }
 
+    "debug logging summarizes shared metadata without printing values or resolving unused providers" {
+        withProject {
+            resolve("settings.gradle.kts").writeText(
+                """
+                plugins { id("io.hndrs.publishing-info") }
+                publishingInfo {
+                    name.set(providers.provider {
+                        println("Resolving shared publication name")
+                        "Private name"
+                    })
+                    url = "https://private.example.org"
+                    properties.put("privateKey", "privateValue")
+                    developer { email = "private@example.org" }
+                    license { name = "Private license" }
+                }
+                """.trimIndent()
+            )
+            val output = runner("help", "--debug").build().output
+            output.substringBefore("[publishing-info] Shared metadata:") shouldNotContain "Resolving shared publication name"
+            val messages = output.lineSequence()
+                .filter { "[publishing-info]" in it }
+                .joinToString("\n")
+            assertSoftly(messages) {
+                this shouldContainOnlyOnce "Shared metadata: sections=[url]"
+                this shouldContain "licenses=1, developers=1, contributors=0, mailingLists=0, properties=1"
+                this shouldNotContain "private"
+                this shouldNotContain "Private"
+                this shouldNotContain "Configured publication"
+            }
+        }
+    }
+
     "the isolated sample uses settings metadata and project defaults even after configuration cache reuse" {
         withProject {
             copySample()
             val build = runner(
                 "build",
+                "--info",
                 "generatePomFileForSamplePublication",
                 "generatePomFileForSubproject1Publication",
                 "generatePomFileForSubproject2Publication"
             )
-            build.build()
+            assertSoftly(build.build().output) {
+                this shouldContainOnlyOnce "[publishing-info] Configuring shared Maven publishing metadata"
+                this shouldContainOnlyOnce "[publishing-info] Configured publication 'sample' in project ':'"
+                this shouldContainOnlyOnce "[publishing-info] Configured publication 'subproject1' in project ':subproject1'"
+                this shouldContainOnlyOnce "[publishing-info] Configured publication 'subproject2' in project ':subproject2'"
+                this shouldNotContain "[publishing-info] Shared metadata:"
+            }
             // Force fresh XML generation from the cached configuration.
             for (module in listOf(this, resolve("subproject1"), resolve("subproject2"))) {
                 module.resolve("build/publications").deleteRecursively()
             }
-            build.build().output shouldContain "Configuration cache entry reused."
+            assertSoftly(build.build().output) {
+                this shouldContain "Configuration cache entry reused."
+                this shouldNotContain "[publishing-info]"
+            }
 
             pom("sample").checkSampleMetadata("sample")
             resolve("subproject1").pom("subproject1").checkSampleMetadata("subproject1")
@@ -218,7 +260,7 @@ internal class PublishingInfoFunctionalTest : StringSpec({
                 publishing.publications.create<MavenPublication>("library")
                 """.trimIndent()
             )
-            runner("generatePomFileForLibraryPublication").build()
+            runner("generatePomFileForLibraryPublication").build().output shouldNotContain "[publishing-info]"
             assertSoftly(pom("library")) {
                 value("mailingLists/mailingList[1]/name") shouldBe "First"
                 value("mailingLists/mailingList[2]/name") shouldBe "Second"
@@ -247,7 +289,7 @@ internal class PublishingInfoFunctionalTest : StringSpec({
                 description = "Late description"
                 """.trimIndent()
             )
-            runner("generatePomFileForLibraryPublication").build()
+            runner("generatePomFileForLibraryPublication").build().output shouldNotContain "[publishing-info]"
             assertSoftly(pom("library")) {
                 value("name") shouldBe "library"
                 value("description") shouldBe "Late description"

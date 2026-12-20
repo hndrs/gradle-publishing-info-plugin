@@ -5,9 +5,12 @@ import javax.inject.Inject
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.api.initialization.Settings
+import org.gradle.api.logging.Logging
 import org.gradle.api.problems.Problems
 import org.gradle.api.publish.PublishingExtension
 import org.gradle.api.publish.maven.MavenPublication
+
+private val log = Logging.getLogger(PublishingInfoPlugin::class.java)
 
 /**
  * Registers the `publishingInfo` block in settings and applies its [PublishingInfoExtension]
@@ -20,6 +23,7 @@ class PublishingInfoPlugin @Inject constructor(private val problems: Problems) :
     override fun apply(settings: Settings) {
         val extension = settings.extensions.create("publishingInfo", PublishingInfoExtension::class.java)
         settings.gradle.settingsEvaluated {
+            log.info("[publishing-info] Configuring shared Maven publishing metadata")
             extension.validate(problems)
         }
         settings.gradle.lifecycle.beforeProject {
@@ -30,6 +34,7 @@ class PublishingInfoPlugin @Inject constructor(private val problems: Problems) :
 
 internal fun Project.configurePublishingInfo(defaults: PublishingInfoExtension) {
     val projectName = name
+    val projectPath = path
     val projectDescription = providers.provider { description }
     pluginManager.withPlugin("maven-publish") {
         extensions.getByType(PublishingExtension::class.java).publications
@@ -48,6 +53,7 @@ internal fun Project.configurePublishingInfo(defaults: PublishingInfoExtension) 
                 pom.configureLicenses(defaults)
                 pom.configureDevelopers(defaults)
                 pom.configureContributors(defaults)
+                log.info("[publishing-info] Configured publication '{}' in project '{}'", name, projectPath)
             }
     }
 }

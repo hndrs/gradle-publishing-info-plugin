@@ -111,6 +111,17 @@ Resolve these errors first to see any remaining warnings.
 Omitted fields are allowed. The plugin does not enforce repository-specific rules
 or validate overrides made directly in a publication.
 
+### Logging
+
+Run `./gradlew publishToMavenLocal --info` to see which Maven publications the plugin
+configures. Look for lines prefixed with `[publishing-info]`. These messages appear
+during configuration and are skipped when Gradle reuses the configuration cache.
+
+With `--debug`, the plugin also lists shared metadata sections checked during validation
+and counts licenses, developers, contributors, mailing lists and custom properties.
+This summary omits metadata values and publication overrides. Gradle's own debug
+output can contain sensitive information, so review it before sharing.
+
 ### Migrating from 3.x
 
 - Move the plugin declaration and shared `publishingInfo` block to settings.
