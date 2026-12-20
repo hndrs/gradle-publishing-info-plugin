@@ -10,7 +10,7 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.decodeFromJsonElement
 
-internal class ImportFailure(val reason: String) : RuntimeException(reason)
+internal class MetadataImportException(message: String) : RuntimeException(message)
 
 internal fun parseMetadata(text: String): MetadataDocument = try {
     val json = Json.parseToJsonElement(text)
@@ -18,14 +18,14 @@ internal fun parseMetadata(text: String): MetadataDocument = try {
     Json.decodeFromJsonElement<MetadataDocument>(json)
 } catch (_: SerializationException) {
     // Serialization errors can contain the document, including private metadata.
-    throw ImportFailure("Invalid JSON metadata")
+    throw MetadataImportException("Invalid JSON metadata")
 }
 
 private fun JsonElement.checkStructure(depth: Int = 0) {
     // The deepest supported value is a property of a developer or contributor.
-    if (depth > 4) throw ImportFailure("Unexpected nesting in JSON metadata")
+    if (depth > 4) throw MetadataImportException("Unexpected nesting in JSON metadata")
     when (this) {
-        JsonNull -> throw ImportFailure("Omit missing metadata fields instead of using null")
+        JsonNull -> throw MetadataImportException("Omit missing metadata fields instead of using null")
         is JsonArray -> forEach { it.checkStructure(depth + 1) }
         is JsonObject -> values.forEach { it.checkStructure(depth + 1) }
         else -> Unit

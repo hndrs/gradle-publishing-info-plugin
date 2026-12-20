@@ -15,7 +15,7 @@ internal class MetadataDocumentTest : StringSpec({
             """{"contributors":[{"id":"invalid"}]}""",
             """{"name":"first"} {"name":"second"}"""
         )) {
-            shouldThrow<ImportFailure> { parseMetadata(document) }
+            shouldThrow<MetadataImportException> { parseMetadata(document) }
         }
     }
 
@@ -24,6 +24,6 @@ internal class MetadataDocumentTest : StringSpec({
     }
 
     "imports are limited to one MiB" {
-        shouldThrow<ImportFailure> { ByteArray(1024 * 1024 + 1).inputStream().readMetadata() }
+        shouldThrow<MetadataImportException> { ByteArray(1024 * 1024 + 1).inputStream().readMetadata() }
     }
 })

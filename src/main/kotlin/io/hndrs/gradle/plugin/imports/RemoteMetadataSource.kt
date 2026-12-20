@@ -19,14 +19,14 @@ private val checksumPattern = Regex("[a-fA-F0-9]{64}")
 
 internal fun MetadataSource.download(providers: ProviderFactory, gradle: Gradle): String {
     if (uri.host == null || uri.userInfo != null || uri.fragment != null || uri.query != null) {
-        throw ImportFailure("Expected a metadata URL without credentials, query or fragment")
+        throw MetadataImportException("Expected a metadata URL without credentials, query or fragment")
     }
     val allowHttp = options.allowInsecureProtocol && options.credentials == null
     if (uri.scheme != "https" && !(uri.scheme == "http" && allowHttp)) {
-        throw ImportFailure("Use HTTPS for remote metadata")
+        throw MetadataImportException("Use HTTPS for remote metadata")
     }
-    if (options.cacheFor.isNegative) throw ImportFailure("Expected a non-negative cache duration")
-    if (options.sha256?.matches(checksumPattern) == false) throw ImportFailure("Expected a SHA-256 checksum")
+    if (options.cacheFor.isNegative) throw MetadataImportException("Expected a non-negative cache duration")
+    if (options.sha256?.matches(checksumPattern) == false) throw MetadataImportException("Expected a SHA-256 checksum")
     val key = listOf(uri, options.credentials.orEmpty(), options.sha256.orEmpty()).joinToString("\n")
     val cache = File(gradle.gradleUserHomeDir, "caches/publishing-info/${key.toByteArray().sha256()}")
     return providers.of(RemoteMetadataSource::class.java) {
@@ -67,7 +67,7 @@ internal abstract class RemoteMetadataSource : ValueSource<String, RemoteMetadat
         if (file.isFile && (offline || !parameters.refresh.get() && age in 0 until parameters.ttl.get())) {
             verify(file.inputStream().use { it.readMetadata() })
         } else {
-            if (offline) throw ImportFailure("No cached metadata available offline")
+            if (offline) throw MetadataImportException("No cached metadata available offline")
             val bytes = fetch()
             val text = verify(bytes)
             // Do not replace a good offline copy with an invalid response.
@@ -76,13 +76,13 @@ internal abstract class RemoteMetadataSource : ValueSource<String, RemoteMetadat
             text
         }
     } catch (_: IOException) {
-        throw ImportFailure("Cannot download or cache metadata")
+        throw MetadataImportException("Cannot download or cache metadata")
     }
 
     private fun verify(bytes: ByteArray): String {
         val checksum = parameters.checksum.orNull
         if (checksum != null && !bytes.sha256().equals(checksum, ignoreCase = true)) {
-            throw ImportFailure("Metadata SHA-256 mismatch")
+            throw MetadataImportException("Metadata SHA-256 mismatch")
         }
         return bytes.decodeToString(throwOnInvalidSequence = true)
     }
@@ -95,13 +95,13 @@ internal abstract class RemoteMetadataSource : ValueSource<String, RemoteMetadat
             connection.readTimeout = 10_000
             if (parameters.authenticated.get()) {
                 if (!parameters.username.isPresent || !parameters.password.isPresent) {
-                    throw ImportFailure("Missing metadata credentials")
+                    throw MetadataImportException("Missing metadata credentials")
                 }
                 val token = "${parameters.username.get()}:${parameters.password.get()}".toByteArray()
                 connection.setRequestProperty("Authorization", "Basic " + Base64.getEncoder().encodeToString(token))
             }
             val status = connection.responseCode
-            if (status != HttpURLConnection.HTTP_OK) throw ImportFailure("Metadata request returned HTTP $status")
+            if (status != HttpURLConnection.HTTP_OK) throw MetadataImportException("Metadata request returned HTTP $status")
             return connection.inputStream.use { it.readMetadata() }
         } finally {
             connection.disconnect()

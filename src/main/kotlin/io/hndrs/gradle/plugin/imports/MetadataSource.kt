@@ -31,12 +31,12 @@ internal class MetadataSource(val uri: URI, val options: RemoteMetadata = Remote
     fun read(providers: ProviderFactory, gradle: Gradle): MetadataDocument {
         val text = if (uri.scheme == "file") {
             if (uri.isOpaque || uri.authority != null || uri.query != null || uri.fragment != null) {
-                throw ImportFailure("Expected a local file URI")
+                throw MetadataImportException("Expected a local file URI")
             }
             try {
                 File(uri).inputStream().use { it.readMetadata().decodeToString(throwOnInvalidSequence = true) }
             } catch (_: IOException) {
-                throw ImportFailure("Cannot read metadata file")
+                throw MetadataImportException("Cannot read metadata file")
             }
         } else {
             download(providers, gradle)
@@ -48,7 +48,7 @@ internal class MetadataSource(val uri: URI, val options: RemoteMetadata = Remote
 internal fun InputStream.readMetadata(): ByteArray {
     val limit = 1024 * 1024
     return readNBytes(limit + 1).also {
-        if (it.size > limit) throw ImportFailure("Metadata exceeds 1 MiB")
+        if (it.size > limit) throw MetadataImportException("Metadata exceeds 1 MiB")
     }
 }
 
@@ -59,10 +59,10 @@ internal fun PublishingInfoExtension.loadImports(
     val documents = imports.mapIndexedNotNull { index, source ->
         try {
             source.read(providers, gradle)
-        } catch (failure: ImportFailure) {
+        } catch (failure: MetadataImportException) {
             val label = if (source.uri.scheme == "file") source.uri.path?.substringAfterLast('/') else source.uri.host
             findings.add(
-                "import ${index + 1} (${label ?: "unknown source"})", failure.reason,
+                "import ${index + 1} (${label ?: "unknown source"})", failure.message ?: "Metadata import failed",
                 "Check the source and its format against the publishing info schema.", Severity.ERROR
             )
             null
