@@ -71,7 +71,10 @@ internal class PublishingInfoFunctionalTest : StringSpec({
         withProject {
             resolve("settings.gradle.kts").writeText(
                 """
-                plugins { id("io.hndrs.publishing-info") }
+                plugins {
+                    id("jacoco-testkit-coverage")
+                    id("io.hndrs.publishing-info")
+                }
                 publishingInfo {
                     inceptionYear = "invalid"
                     properties.put("bad key", "value")
@@ -94,7 +97,10 @@ internal class PublishingInfoFunctionalTest : StringSpec({
         withProject {
             resolve("settings.gradle.kts").writeText(
                 """
-                plugins { id("io.hndrs.publishing-info") }
+                plugins {
+                    id("jacoco-testkit-coverage")
+                    id("io.hndrs.publishing-info")
+                }
                 rootProject.name = "standalone"
                 publishingInfo {
                     name = "Tools & Utilities"
@@ -130,7 +136,10 @@ internal class PublishingInfoFunctionalTest : StringSpec({
         withProject {
             resolve("settings.gradle.kts").writeText(
                 """
-                plugins { id("io.hndrs.publishing-info") }
+                plugins {
+                    id("jacoco-testkit-coverage")
+                    id("io.hndrs.publishing-info")
+                }
                 publishingInfo {
                     name = "Example library"
                     url = "https://user:secret@example.org/library?token=secret"
@@ -237,7 +246,10 @@ internal class PublishingInfoFunctionalTest : StringSpec({
         withProject {
             resolve("settings.gradle.kts").writeText(
                 """
-                plugins { id("io.hndrs.publishing-info") }
+                plugins {
+                    id("jacoco-testkit-coverage")
+                    id("io.hndrs.publishing-info")
+                }
                 rootProject.name = "library"
                 publishingInfo {
                     mailingList { name = "First" }
@@ -278,7 +290,10 @@ internal class PublishingInfoFunctionalTest : StringSpec({
         withProject {
             resolve("settings.gradle.kts").writeText(
                 """
-                plugins { id("io.hndrs.publishing-info") }
+                plugins {
+                    id("jacoco-testkit-coverage")
+                    id("io.hndrs.publishing-info")
+                }
                 rootProject.name = "library"
                 """.trimIndent()
             )
@@ -314,7 +329,11 @@ private fun File.copySample() {
     File(sample.toURI()).copyRecursively(this)
     // TestKit injects the plugin instead of resolving the sample's included build.
     val settings = resolve("settings.gradle.kts")
-    settings.writeText(settings.readText().replace("""includeBuild("../")""", ""))
+    settings.writeText(
+        settings.readText()
+            .replace("""includeBuild("../")""", "")
+            .replace("plugins {", "plugins {\n    id(\"jacoco-testkit-coverage\")")
+    )
 }
 
 private fun File.runner(vararg tasks: String, isolated: Boolean = true): GradleRunner = GradleRunner.create()
