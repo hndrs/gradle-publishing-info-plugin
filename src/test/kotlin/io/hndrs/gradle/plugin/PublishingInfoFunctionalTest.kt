@@ -75,15 +75,34 @@ internal class PublishingInfoFunctionalTest : StringSpec({
         }
     }
 
+    "missing credentials fail before connecting and keep secrets out of diagnostics" {
+        withProject {
+            importProject("""
+                from(uri("https://example.invalid/basic")) { credentials(PasswordCredentials::class, "basicRepo") }
+                from(uri("https://example.invalid/header")) { credentials(HttpHeaderCredentials::class, "headerRepo") }
+            """)
+            resolve("gradle.properties").writeText("basicRepoPassword=SECRET\nheaderRepoAuthHeaderValue=SECRET")
+            assertSoftly(runner("help").buildAndFail().output) {
+                this shouldContain "Missing metadata credentials (settings: import 1"
+                this shouldContain "Missing metadata credentials (settings: import 2"
+                this shouldNotContain "SECRET"
+            }
+        }
+    }
+
     "unsafe URLs fail before a request is sent" {
         withProject {
             importProject("""
                 from(uri("https://example.org/info.json")) { cacheFor = java.time.Duration.ofHours(-1) }
                 from(uri("http://example.org/info.json"))
                 from(uri("https://user:SECRET@example.org/metadata"))
+                from(uri("http://example.org/header")) {
+                    allowInsecureProtocol = true
+                    credentials(HttpHeaderCredentials::class, "privateRepo")
+                }
                 from(uri("http://example.org/private")) {
                     allowInsecureProtocol = true
-                    credentials = "privateRepo"
+                    credentials(PasswordCredentials::class, "privateRepo")
                 }
             """)
             assertSoftly(runner("help").buildAndFail().output) {

@@ -12,7 +12,6 @@ import java.net.URI
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import java.security.MessageDigest
-import java.util.Base64
 import java.util.HexFormat
 
 internal fun MetadataSource.download(providers: ProviderFactory, gradle: Gradle): String {
@@ -24,16 +23,17 @@ internal fun MetadataSource.download(providers: ProviderFactory, gradle: Gradle)
         throw MetadataImportException("Use HTTPS for remote metadata")
     }
     if (options.cacheFor.isNegative) throw MetadataImportException("Expected a non-negative cache duration")
-    val key = listOf(uri, options.credentials.orEmpty()).joinToString("\n")
+    val credentials = options.credentials
+    val key = listOf(uri, credentials?.scheme, credentials?.identity).joinToString("\n")
     val cache = File(gradle.gradleUserHomeDir, "caches/publishing-info/${key.toByteArray().sha256()}")
     return providers.of(RemoteMetadataSource::class.java) {
         parameters.uri.set(uri)
         parameters.cache.set(cache)
         parameters.ttl.set(options.cacheFor.seconds)
-        parameters.authenticated.set(options.credentials != null)
-        options.credentials?.let { identity ->
-            parameters.username.set(providers.gradleProperty("${identity}Username"))
-            parameters.password.set(providers.gradleProperty("${identity}Password"))
+        credentials?.let { (scheme, identity) ->
+            parameters.scheme.set(scheme)
+            parameters.credentialName.set(providers.gradleProperty(identity + scheme.nameSuffix))
+            parameters.credentialValue.set(providers.gradleProperty(identity + scheme.valueSuffix))
         }
         parameters.offline.set(gradle.startParameter.isOffline)
         parameters.refresh.set(gradle.startParameter.isRefreshDependencies)
@@ -48,9 +48,9 @@ internal abstract class RemoteMetadataSource : ValueSource<String, RemoteMetadat
         val uri: Property<URI>
         val cache: Property<File>
         val ttl: Property<Long>
-        val username: Property<String>
-        val password: Property<String>
-        val authenticated: Property<Boolean>
+        val scheme: Property<AuthenticationScheme>
+        val credentialName: Property<String>
+        val credentialValue: Property<String>
         val offline: Property<Boolean>
         val refresh: Property<Boolean>
     }
@@ -80,12 +80,9 @@ internal abstract class RemoteMetadataSource : ValueSource<String, RemoteMetadat
             connection.instanceFollowRedirects = false
             connection.connectTimeout = 5_000
             connection.readTimeout = 10_000
-            if (parameters.authenticated.get()) {
-                if (!parameters.username.isPresent || !parameters.password.isPresent) {
-                    throw MetadataImportException("Missing metadata credentials")
-                }
-                val token = "${parameters.username.get()}:${parameters.password.get()}".toByteArray()
-                connection.setRequestProperty("Authorization", "Basic " + Base64.getEncoder().encodeToString(token))
+            parameters.scheme.orNull?.let { scheme ->
+                val (name, value) = scheme.header(parameters.credentialName.orNull, parameters.credentialValue.orNull)
+                connection.setRequestProperty(name, value)
             }
             val status = connection.responseCode
             if (status != HttpURLConnection.HTTP_OK) throw MetadataImportException("Metadata request returned HTTP $status")

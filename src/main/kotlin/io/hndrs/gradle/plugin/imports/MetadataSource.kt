@@ -2,6 +2,9 @@ package io.hndrs.gradle.plugin.imports
 
 import io.hndrs.gradle.plugin.PublishingInfoExtension
 import io.hndrs.gradle.plugin.validation.MetadataProblemCollector
+import org.gradle.api.credentials.Credentials
+import org.gradle.api.credentials.HttpHeaderCredentials
+import org.gradle.api.credentials.PasswordCredentials
 import org.gradle.api.invocation.Gradle
 import org.gradle.api.model.ObjectFactory
 import org.gradle.api.problems.Severity
@@ -10,6 +13,7 @@ import java.io.File
 import java.io.IOException
 import java.net.URI
 import java.time.Duration
+import kotlin.reflect.KClass
 
 /** Download settings for a single JSON source. */
 class RemoteMetadata {
@@ -19,8 +23,22 @@ class RemoteMetadata {
     /** How long a cached response may be reused online. */
     var cacheFor: Duration = Duration.ofHours(24)
 
-    /** Gradle property prefix for HTTP Basic authentication, e.g. companyUsername and companyPassword. */
-    var credentials: String? = null
+    internal var credentials: MetadataCredentials? = null
+        private set
+
+    /** Resolve [PasswordCredentials] or [HttpHeaderCredentials] from Gradle properties prefixed by [identity]. */
+    fun credentials(type: KClass<out Credentials>, identity: String) = credentials(type.java, identity)
+
+    /** Java and Groovy equivalent of the Kotlin credentials DSL. */
+    fun credentials(type: Class<out Credentials>, identity: String) {
+        require(identity.isNotBlank()) { "Provide a metadata credentials identity" }
+        val scheme = when {
+            PasswordCredentials::class.java.isAssignableFrom(type) -> AuthenticationScheme.BASIC
+            type == HttpHeaderCredentials::class.java -> AuthenticationScheme.HEADER
+            else -> throw IllegalArgumentException("Use PasswordCredentials or HttpHeaderCredentials for metadata")
+        }
+        credentials = MetadataCredentials(scheme, identity)
+    }
 }
 
 internal class MetadataSource(val uri: URI, val options: RemoteMetadata = RemoteMetadata()) {

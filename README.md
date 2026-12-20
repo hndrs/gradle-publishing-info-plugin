@@ -95,16 +95,25 @@ See [Defaults and overrides](#defaults-and-overrides) for how imports combine wi
 publishingInfo {
     from(uri("https://example.org/publishing-info.json")) {
         cacheFor = java.time.Duration.ofHours(12)
-        // Optional HTTP Basic authentication using companyUsername and companyPassword
-        credentials = "company"
+        credentials(PasswordCredentials::class, "company") // Optional
     }
 }
 ```
 
 Remote imports are cached in Gradle User Home for 24 hours by default.
 Use `--refresh-dependencies` to fetch again or `--offline` to use an existing copy.
-Keep credentials in user-level Gradle properties. Metadata itself is cached as
-plain text and may appear in published POMs.
+For HTTP Basic authentication, set `companyUsername` and `companyPassword` in
+`~/.gradle/gradle.properties`. For a Bearer token or custom header, use
+`credentials(HttpHeaderCredentials::class, "company")` instead and set the following properties.
+
+```properties
+companyAuthHeaderName=Authorization
+companyAuthHeaderValue=Bearer YOUR_TOKEN
+```
+
+For an API key, set the header name to the one your service expects, such as
+`PRIVATE-TOKEN`, and the value to the key. Keep secrets out of the metadata itself.
+Metadata is cached as plain text and may appear in published POMs.
 
 Use a direct HTTPS URL without embedded credentials,
 query parameters or fragments. Redirects are rejected. Plain HTTP requires
