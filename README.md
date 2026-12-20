@@ -47,13 +47,21 @@ publishing.publications.create<MavenPublication>("library") {
 }
 ```
 
-Run `./gradlew generatePomFileForLibraryPublication` and open
-`build/publications/library/pom-default.xml`. You should see the project name
-and description, GitHub homepage and SCM connections, organization, MIT license
-and developer. Generating the POM does not upload anything.
+## Inspect your metadata
 
-The plugin configures metadata only. You choose the publications, repositories
-and publishing tasks.
+Run `./gradlew publishingInfo` to see the Maven publications in all publishing
+projects, or `./gradlew :core:publishingInfo` to inspect just the `core` module.
+The task appears in Gradle's **Publishing** group.
+
+The report reads the generated POMs, including publication overrides and XML
+customizations. It may download remote metadata. It does not publish artifacts.
+The validation summary covers the plugin DSL and imports only.
+
+**Review the output before sharing it.** It includes email addresses, SCM
+connections and custom property values.
+
+To inspect the XML for the example above, open
+`build/publications/library/pom-default.xml` after running the task.
 
 ## Defaults and overrides
 

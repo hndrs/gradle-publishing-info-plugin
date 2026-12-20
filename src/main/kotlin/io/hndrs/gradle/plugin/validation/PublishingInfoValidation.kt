@@ -21,5 +21,5 @@ internal fun PublishingInfoExtension.validate(findings: MetadataProblemCollector
         developers.get().forEach(::checkDeveloper)
         contributors.get().forEach(::checkContributor)
     }
-    findings.report()
+    hasValidationWarnings = findings.report()
 }

@@ -36,6 +36,7 @@ abstract class PublishingInfoExtension @Inject constructor(private val objects: 
     abstract val contributors: ListProperty<MavenPomContributor>
     abstract val properties: MapProperty<String, String>
 
+    internal var hasValidationWarnings = false
     internal val imports = mutableListOf<MetadataSource>()
     internal val shortcutErrors = mutableSetOf<ShortcutError>()
 

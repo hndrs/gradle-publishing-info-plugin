@@ -76,6 +76,17 @@ internal class HttpImportFunctionalTest : StringSpec({
         }
     }
 
+    "inspection resolves remote defaults and reports warnings from the downloaded metadata" {
+        withHttpImport { server ->
+            server.body = """{"name":"Remote library","inceptionYear":"bad"}"""
+            assertSoftly(runner("publishingInfo").build().output) {
+                this shouldContain "Name: Remote library"
+                this shouldContain "Metadata validation: Warnings reported"
+            }
+            server.requests.get() shouldBe 1
+        }
+    }
+
     "shared remote metadata reaches late plugin markers and preserves explicitly empty lists" {
         withHttpImport { server ->
             server.body = """
@@ -92,6 +103,7 @@ internal class HttpImportFunctionalTest : StringSpec({
             resolve("plugin/build.gradle.kts").writeText(
                 """
                 plugins { `java-gradle-plugin`; `maven-publish` }
+                tasks.getByName("publishingInfo")
                 gradlePlugin {
                     plugins.create("sample") {
                         id = "org.example.sample"
@@ -109,6 +121,11 @@ internal class HttpImportFunctionalTest : StringSpec({
             )
             runner(*tasks).build()
             runner(*tasks).build().output shouldContain "Reusing configuration cache"
+            assertSoftly(runner(":plugin:publishingInfo", "--offline").build().output) {
+                this shouldContainOnlyOnce "Publication: pluginMaven"
+                this shouldContainOnlyOnce "Publication: samplePluginMarkerMaven"
+                this shouldContain "Name: Sample plugin"
+            }
             server.requests.get() shouldBe 1
             val module = resolve("plugin")
             module.pom("pluginMaven").value("name") shouldBe "Remote"
