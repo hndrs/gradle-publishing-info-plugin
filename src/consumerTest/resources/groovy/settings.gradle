@@ -21,6 +21,10 @@ plugins {
 rootProject.name = 'groovy-library'
 
 publishingInfo {
+    bitbucket('example/library')
+    license('Apache-2.0')
+    developer('alex', 'Alex')
+    contributor('Pat', 'pat@example.org')
     name = 'Shared name'
     organization { name = 'Example' }
 }

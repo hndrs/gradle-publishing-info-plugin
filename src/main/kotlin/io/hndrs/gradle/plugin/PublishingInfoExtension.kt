@@ -56,6 +56,15 @@ abstract class PublishingInfoExtension @Inject constructor(private val objects: 
         imports += MetadataSource(uri, MetadataFormat.YAML, RemoteMetadata().also(configure::execute))
     }
 
+    /** Default the homepage and Git SCM fields from a GitHub owner/repository path. */
+    fun github(path: String) = repository("github.com", path)
+
+    /** Default the homepage and Git SCM fields from a GitLab project path, including subgroups. */
+    fun gitlab(path: String) = repository("gitlab.com", path, subgroups = true)
+
+    /** Default the homepage and Git SCM fields from a Bitbucket Cloud workspace/repository path. */
+    fun bitbucket(path: String) = repository("bitbucket.org", path)
+
     fun organization(action: Action<MavenPomOrganization>) = organization.configure(action)
 
     fun scm(action: Action<MavenPomScm>) = scm.configure(action)
@@ -74,12 +83,31 @@ abstract class PublishingInfoExtension @Inject constructor(private val objects: 
         mailingLists.add(objects.newInstance(MavenPomMailingList::class.java).also(action::execute))
     }
 
+    /** Append a license using a single active SPDX identifier from the bundled list. */
+    fun license(spdxId: String) = license {
+        name.set(spdxLicenseName(spdxId))
+        url.set("https://spdx.org/licenses/$spdxId.html")
+    }
+
     fun license(action: Action<MavenPomLicense>) {
         licenses.add(objects.newInstance(MavenPomLicense::class.java).also(action::execute))
     }
 
+    @JvmOverloads
+    fun developer(id: String, name: String, email: String? = null) = developer {
+        this.id.set(id)
+        this.name.set(name)
+        this.email.set(email)
+    }
+
     fun developer(action: Action<MavenPomDeveloper>) {
         developers.add(objects.newInstance(MavenPomDeveloper::class.java).also(action::execute))
+    }
+
+    @JvmOverloads
+    fun contributor(name: String, email: String? = null) = contributor {
+        this.name.set(name)
+        this.email.set(email)
     }
 
     fun contributor(action: Action<MavenPomContributor>) {

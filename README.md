@@ -19,6 +19,36 @@ plugins {
 }
 
 publishingInfo {
+    github("example/library")
+    license("MIT")
+    developer("alex", "Alex Smith", "alex@example.org")
+    contributor("Sam Lee")
+}
+```
+
+Keep your existing publication setup. The plugin reacts to `maven-publish` in
+each project. It does not create publications, configure repositories or publish
+artifacts. Each included build has its own settings.
+
+### Shortcuts
+
+Use one of `github("owner/repo")`, `gitlab("group/subgroup/project")` or
+`bitbucket("workspace/repo")` in settings or a project. Pass the path without
+a host or `.git` suffix. The plugin fills in the homepage, SCM URL, HTTPS
+connection and SSH developer connection. Explicit `url` and `scm { }` values
+win in either order. Configure issue tracking and CI separately.
+
+`license("Apache-2.0")` adds the official name and SPDX URL offline. Use one
+active ID per call from the bundled [SPDX License List 3.29.0](https://github.com/spdx/license-list-data/blob/v3.29.0/json/licenses.json).
+For custom licenses or other URLs, use a `license { }` block.
+
+Email is optional in `developer(id, name, email)` and `contributor(name, email)`.
+Shortcuts and full blocks can be combined in the same `publishingInfo` block.
+
+### Detailed configuration
+
+```kotlin
+publishingInfo {
     url = "https://github.com/example/library"
     inceptionYear = "2021"
     properties.put("project.build.sourceEncoding", "UTF-8")
@@ -60,10 +90,6 @@ publishingInfo {
     }
 }
 ```
-
-Keep your existing publication setup. The plugin reacts to `maven-publish` in
-each project. It does not create publications, configure repositories or publish
-artifacts. Each included build has its own settings.
 
 ### Importing JSON and YAML
 
