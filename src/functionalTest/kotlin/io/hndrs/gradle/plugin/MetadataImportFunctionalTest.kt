@@ -9,6 +9,7 @@ import io.kotest.matchers.string.shouldNotContain
 import java.io.File
 import java.net.InetSocketAddress
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicReference
 
 internal class MetadataImportFunctionalTest : StringSpec({
     "YAML and JSON share precedence, project overrides and configuration cache invalidation" {
@@ -126,6 +127,35 @@ internal class MetadataImportFunctionalTest : StringSpec({
                 """)
                 pomRunner().buildAndFail().output shouldContain "Metadata request returned HTTP 302"
                 requests.get() shouldBe 4
+            } finally {
+                server.stop(0)
+            }
+        }
+    }
+
+    "a successful HTTP response with invalid JSON cannot replace a valid offline copy" {
+        withProject {
+            val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+            val body = AtomicReference("""{"name":"Valid"}""")
+            server.createContext("/metadata") { exchange ->
+                val bytes = body.get().toByteArray()
+                exchange.sendResponseHeaders(200, bytes.size.toLong())
+                exchange.responseBody.use { it.write(bytes) }
+            }
+            server.start()
+            try {
+                val url = "http://127.0.0.1:${server.address.port}/metadata/${this.name}"
+                importProject("""fromJson(uri("$url")) { allowInsecureProtocol = true }""")
+                val task = "generatePomFileForLibraryPublication"
+                runner(task).build()
+                body.set("private malformed data")
+                assertSoftly(runner(task, "--refresh-dependencies").buildAndFail().output) {
+                    this shouldContain "Invalid JSON metadata"
+                    this shouldNotContain "private malformed data"
+                }
+                resolve("build/publications/library/pom-default.xml").delete()
+                runner(task, "--offline").build()
+                pom("library").value("name") shouldBe "Valid"
             } finally {
                 server.stop(0)
             }
