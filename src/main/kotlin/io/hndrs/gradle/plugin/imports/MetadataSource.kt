@@ -15,7 +15,7 @@ import java.net.URI
 import java.time.Duration
 import kotlin.reflect.KClass
 
-/** Download settings for a single JSON source. */
+/** Download settings for a single remote source. */
 class RemoteMetadata {
     /** Plain HTTP is only available for unauthenticated sources. */
     var allowInsecureProtocol = false
@@ -35,7 +35,7 @@ class RemoteMetadata {
     }
 }
 
-internal class MetadataSource(val uri: URI, val options: RemoteMetadata = RemoteMetadata()) {
+internal class MetadataSource(val uri: URI, val format: MetadataFormat, val options: RemoteMetadata) {
     fun read(providers: ProviderFactory, gradle: Gradle): MetadataDocument {
         val text = if (uri.scheme == "file") {
             if (uri.isOpaque || uri.authority != null || uri.query != null || uri.fragment != null) {
@@ -49,7 +49,7 @@ internal class MetadataSource(val uri: URI, val options: RemoteMetadata = Remote
         } else {
             download(providers, gradle)
         }
-        return parseMetadata(text)
+        return format.parse(text)
     }
 }
 

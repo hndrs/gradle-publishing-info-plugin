@@ -65,27 +65,39 @@ Keep your existing publication setup. The plugin reacts to `maven-publish` in
 each project. It does not create publications, configure repositories or publish
 artifacts. Each included build has its own settings.
 
-### Importing JSON
+### Importing JSON and YAML
 
-Use `from` in settings or in a project's `publishingInfo` block. Local files and
-remote URLs use the same [JSON schema](schema/publishing-info.schema.json).
+Use `fromJson` or `fromYaml` in settings or in a project's `publishingInfo` block.
+Both accept files and URLs and use the same [metadata schema](schema/publishing-info.schema.json).
+The method selects the format, so URLs can omit the file extension.
 
 ```kotlin
 publishingInfo {
-    from(file("publishing-info.json"))
+    fromJson(file("company.json"))
+    fromYaml(file("library.yml"))
     name = "My library"
 }
 ```
 
+For example, `company.json` can provide the organization and license.
+
 ```json
 {
   "organization": { "name": "Example", "url": "https://example.org" },
-  "inceptionYear": "2021",
-  "licenses": [{ "name": "MIT" }],
-  "developers": [{ "id": "alex", "roles": ["maintainer"] }]
+  "licenses": [{ "name": "MIT" }]
 }
 ```
 
+Then `library.yml` can add the project's inception year and developers.
+
+```yaml
+inceptionYear: "2021"
+developers:
+  - id: alex
+    roles: [maintainer]
+```
+
+Use a single YAML document with unique keys. Aliases for lists and maps are unsupported.
 Use UTF-8 and quote string values, including years. A field set to `null` behaves
 like an omitted field and preserves inherited values. List entries and custom
 property values cannot be `null`.
@@ -93,7 +105,7 @@ See [Defaults and overrides](#defaults-and-overrides) for how imports combine wi
 
 ```kotlin
 publishingInfo {
-    from(uri("https://example.org/publishing-info.json")) {
+    fromYaml(uri("https://example.org/publishing-info")) {
         cacheFor = java.time.Duration.ofHours(12)
         credentials(PasswordCredentials::class, "company") // Optional
     }
@@ -131,9 +143,9 @@ For each field, the highest-priority source that supplies a value wins.
 | --- | --- |
 | 1 | Publication-specific `pom { }` |
 | 2 | Project `publishingInfo { }` DSL |
-| 3 | Project JSON imports |
+| 3 | Project JSON or YAML imports |
 | 4 | Settings `publishingInfo { }` DSL |
-| 5 | Settings JSON imports |
+| 5 | Settings JSON or YAML imports |
 | 6 | Gradle project name and description |
 
 Within each scope, later imports override earlier ones, whether local or remote.
@@ -143,7 +155,7 @@ Explicit DSL values win regardless of declaration order.
   Custom properties merge by key. Use `pom.properties.put(key, value)` for one publication.
 - Licenses, developers, contributors and mailing lists each replace the entire
   lower-priority list. Repeated DSL blocks build the replacement list.
-  Use `[]` in JSON or `licenses.empty()` in the DSL to clear a list.
+  Use `[]` in an import or `licenses.empty()` in the DSL to clear a list.
   Entries declared directly in a publication's `pom { }` are added
   to the resolved list.
 

@@ -24,10 +24,11 @@ internal fun MetadataSource.download(providers: ProviderFactory, gradle: Gradle)
     }
     if (options.cacheFor.isNegative) throw MetadataImportException("Expected a non-negative cache duration")
     val credentials = options.credentials
-    val key = listOf(uri, credentials?.cacheType, credentials?.identity).joinToString("\n")
+    val key = listOf(uri, format, credentials?.cacheType, credentials?.identity).joinToString("\n")
     val cache = File(gradle.gradleUserHomeDir, "caches/publishing-info/${key.toByteArray().sha256()}")
     return providers.of(RemoteMetadataSource::class.java) {
         parameters.uri.set(uri)
+        parameters.format.set(format)
         parameters.cache.set(cache)
         parameters.ttl.set(options.cacheFor.seconds)
         credentials?.configure(parameters, providers)
@@ -45,6 +46,7 @@ private fun ByteArray.sha256() = HexFormat.of().formatHex(MessageDigest.getInsta
 internal abstract class RemoteMetadataSource : ValueSource<String, RemoteMetadataSource.Parameters> {
     interface Parameters : ValueSourceParameters {
         val uri: Property<URI>
+        val format: Property<MetadataFormat>
         val cache: Property<File>
         val ttl: Property<Long>
         val headerName: Property<String>
@@ -66,7 +68,7 @@ internal abstract class RemoteMetadataSource : ValueSource<String, RemoteMetadat
             val bytes = fetch()
             val text = bytes.decodeToString(throwOnInvalidSequence = true)
             // Do not replace a good offline copy with an invalid response.
-            parseMetadata(text)
+            parameters.format.get().parse(text)
             file.store(bytes)
             text
         }

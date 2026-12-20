@@ -2,20 +2,6 @@ package io.hndrs.gradle.plugin.imports
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.SerializationException
-import kotlinx.serialization.json.Json
-
-internal class MetadataImportException(message: String) : RuntimeException(message)
-
-// A null collection with an empty default should behave like an omitted field.
-private val metadataJson = Json { coerceInputValues = true }
-
-internal fun parseMetadata(text: String): MetadataDocument = try {
-    metadataJson.decodeFromString<MetadataDocument>(text)
-} catch (_: SerializationException) {
-    // Serialization errors can contain the document, including private metadata.
-    throw MetadataImportException("Invalid JSON metadata")
-}
 
 @Serializable
 internal data class MetadataDocument(
