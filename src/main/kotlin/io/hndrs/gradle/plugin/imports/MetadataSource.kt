@@ -31,13 +31,7 @@ class RemoteMetadata {
 
     /** Java and Groovy equivalent of the Kotlin credentials DSL. */
     fun credentials(type: Class<out Credentials>, identity: String) {
-        require(identity.isNotBlank()) { "Provide a metadata credentials identity" }
-        val scheme = when {
-            PasswordCredentials::class.java.isAssignableFrom(type) -> AuthenticationScheme.BASIC
-            type == HttpHeaderCredentials::class.java -> AuthenticationScheme.HEADER
-            else -> throw IllegalArgumentException("Use PasswordCredentials or HttpHeaderCredentials for metadata")
-        }
-        credentials = MetadataCredentials(scheme, identity)
+        credentials = MetadataCredentials(type, identity)
     }
 }
 
