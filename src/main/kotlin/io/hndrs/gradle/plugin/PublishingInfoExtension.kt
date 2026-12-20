@@ -1,6 +1,5 @@
 package io.hndrs.gradle.plugin
 
-import javax.inject.Inject
 import org.gradle.api.Action
 import org.gradle.api.model.ObjectFactory
 import org.gradle.api.provider.ListProperty
@@ -14,14 +13,14 @@ import org.gradle.api.publish.maven.MavenPomLicense
 import org.gradle.api.publish.maven.MavenPomMailingList
 import org.gradle.api.publish.maven.MavenPomOrganization
 import org.gradle.api.publish.maven.MavenPomScm
+import javax.inject.Inject
 
 abstract class PublishingInfoExtension @Inject constructor(private val objects: ObjectFactory) {
+
     abstract val name: Property<String>
     abstract val description: Property<String>
     abstract val url: Property<String>
     abstract val inceptionYear: Property<String>
-
-    abstract val properties: MapProperty<String, String>
     abstract val issueManagement: Property<MavenPomIssueManagement>
     abstract val ciManagement: Property<MavenPomCiManagement>
     abstract val mailingLists: ListProperty<MavenPomMailingList>
@@ -30,6 +29,7 @@ abstract class PublishingInfoExtension @Inject constructor(private val objects: 
     abstract val licenses: ListProperty<MavenPomLicense>
     abstract val developers: ListProperty<MavenPomDeveloper>
     abstract val contributors: ListProperty<MavenPomContributor>
+    abstract val properties: MapProperty<String, String>
 
     fun organization(action: Action<MavenPomOrganization>) = organization.configure(action)
 
@@ -59,21 +59,5 @@ abstract class PublishingInfoExtension @Inject constructor(private val objects: 
 
     fun contributor(action: Action<MavenPomContributor>) {
         contributors.add(objects.newInstance(MavenPomContributor::class.java).also(action::execute))
-    }
-
-    internal fun validate(): List<MetadataProblem> {
-        val validator = MetadataValidator()
-        validator.checkYear(inceptionYear.orNull)
-        validator.checkProperties(properties.keySet().get())
-        validator.checkUrl(url.orNull, "url")
-        validator.checkUrl(organization.orNull?.url?.orNull, "url")
-        validator.checkUrl(scm.orNull?.url?.orNull, "url")
-        validator.checkUrl(issueManagement.orNull?.url?.orNull, "url")
-        validator.checkUrl(ciManagement.orNull?.url?.orNull, "url")
-        mailingLists.get().forEach(validator::checkMailingList)
-        licenses.get().forEach(validator::checkLicense)
-        developers.get().forEach(validator::checkDeveloper)
-        contributors.get().forEach(validator::checkContributor)
-        return validator.problems
     }
 }

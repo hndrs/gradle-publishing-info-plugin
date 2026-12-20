@@ -7,6 +7,7 @@ import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldContainOnlyOnce
 import io.kotest.matchers.string.shouldNotContain
 import org.gradle.testkit.runner.GradleRunner
+import org.gradle.util.GradleVersion
 import org.w3c.dom.Document
 import java.io.File
 import kotlin.io.path.createTempDirectory
@@ -21,6 +22,11 @@ internal class PublishingInfoFunctionalTest : StringSpec({
                 publishingInfo {
                     inceptionYear = "yesterday"
                     url = "https:/missing-host"
+                    mailingList {
+                        archive = "relative-archive"
+                        otherArchives.add("relative-other")
+                    }
+                    contributor { organizationUrl = "relative-organization" }
                     license {}
                     developer {}
                 }
@@ -34,14 +40,27 @@ internal class PublishingInfoFunctionalTest : StringSpec({
 
             val report = resolve("build/reports/problems/problems-report.html").readText()
             assertSoftly(report) {
+                this shouldContain "Publishing metadata"
+                val version = System.getProperty("testGradleVersion")?.let(GradleVersion::version) ?: GradleVersion.current()
+                if (version.baseVersion >= GradleVersion.version("9.9.0")) {
+                    this shouldContain "Delivery"
+                    this shouldContain "\"Publishing\""
+                    this shouldContain "\"Invalid URL\""
+                } else {
+                    this shouldContain "invalid-url"
+                }
                 for (label in listOf(
                     "Invalid inception year (inceptionYear)",
                     "Invalid URL (url)",
+                    "Invalid URL (archive)",
+                    "Invalid URL (otherArchives)",
+                    "Invalid URL (organizationUrl)",
                     "Empty license (license)",
                     "Empty developer (developer)"
                 )) {
                     this shouldContainOnlyOnce label
                 }
+                this shouldNotContain "https:/missing-host"
                 this shouldContain "Use a four-digit year such as 2021."
             }
             pom("sample").value("inceptionYear") shouldBe "yesterday"

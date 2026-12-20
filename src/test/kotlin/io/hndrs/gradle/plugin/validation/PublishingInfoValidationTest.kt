@@ -1,5 +1,6 @@
-package io.hndrs.gradle.plugin
+package io.hndrs.gradle.plugin.validation
 
+import io.hndrs.gradle.plugin.PublishingInfoExtension
 import io.kotest.assertions.assertSoftly
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.StringSpec
@@ -7,21 +8,39 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import org.gradle.api.GradleException
+import org.gradle.api.problems.Problem
+import org.gradle.api.problems.ProblemReporter
 import org.gradle.api.problems.Problems
 import org.gradle.testfixtures.ProjectBuilder
 import javax.inject.Inject
 
 internal class PublishingInfoValidationTest : StringSpec({
+    val project = ProjectBuilder.builder().build()
+    val problems = project.objects.newInstance(ProblemServices::class.java).problems
+
+    fun newInfo() = project.objects.newInstance(PublishingInfoExtension::class.java)
+
+    fun PublishingInfoExtension.reportedWarnings(): List<Problem> {
+        val warnings = mutableListOf<Problem>()
+        val reporter = object : ProblemReporter by problems.reporter {
+            override fun report(problems: Collection<Problem>) {
+                warnings.addAll(problems)
+            }
+        }
+        validate(object : Problems by problems {
+            override fun getReporter(): ProblemReporter = reporter
+        })
+        return warnings
+    }
+
     "the reporter keeps warnings nonfatal and reports all invalid property names together" {
-        val project = ProjectBuilder.builder().build()
-        val problems = project.objects.newInstance(ProblemServices::class.java).problems
-        val info = project.objects.newInstance(PublishingInfoExtension::class.java)
+        val info = newInfo()
         info.inceptionYear.set("invalid")
-        problems.reportMetadata(info.validate())
+        info.validate(problems)
 
         info.properties.put("bad key", "value")
         info.properties.put("2nd", "value")
-        val failure = shouldThrow<GradleException> { problems.reportMetadata(info.validate()) }
+        val failure = shouldThrow<GradleException> { info.validate(problems) }
         assertSoftly(failure.message.orEmpty()) {
             this shouldContain "bad key"
             this shouldContain "2nd"
@@ -29,9 +48,8 @@ internal class PublishingInfoValidationTest : StringSpec({
     }
 
     "optional fields, provider values and partial entries are valid" {
-        val project = ProjectBuilder.builder().build()
-        val info = project.objects.newInstance(PublishingInfoExtension::class.java)
-        info.validate().shouldBeEmpty()
+        val info = newInfo()
+        info.reportedWarnings().shouldBeEmpty()
 
         info.inceptionYear.set(project.provider { "2021" })
         info.url.set("https://example.org:8080/a?b=c")
@@ -41,10 +59,10 @@ internal class PublishingInfoValidationTest : StringSpec({
         info.developer { roles.add("maintainer") }
         info.developer { properties.put("team", "Tools") }
         info.scm { connection.set("scm:git:git@example.org:repo.git") }
-        info.validate().shouldBeEmpty()
+        info.reportedWarnings().shouldBeEmpty()
     }
 
-    "malformed URLs identify the field without exposing the configured value" {
+    "each malformed URL produces a warning" {
         val info = newInfo().apply {
             url.set("https:/missing-host")
             organization { url.set("relative") }
@@ -66,16 +84,14 @@ internal class PublishingInfoValidationTest : StringSpec({
             license { url.set("relative") }
         }
 
-        info.validate().groupingBy { it.field }.eachCount() shouldBe mapOf(
-            "url" to 8, "organizationUrl" to 2, "archive" to 1, "otherArchives" to 1
-        )
+        info.reportedWarnings().size shouldBe 12
     }
 
     "inception years require exactly four ASCII digits" {
         val info = newInfo()
         for (invalid in listOf("123", "12345", "20O1", "２０２１")) {
             info.inceptionYear.set(invalid)
-            info.validate().single().field shouldBe "inceptionYear"
+            info.reportedWarnings().size shouldBe 1
         }
     }
 
@@ -86,7 +102,7 @@ internal class PublishingInfoValidationTest : StringSpec({
             developer {}
         }
         assertSoftly(info) {
-            validate().map { it.field } shouldBe listOf("inceptionYear", "license", "developer")
+            reportedWarnings().size shouldBe 3
             inceptionYear.get() shouldBe "21"
         }
     }
@@ -98,15 +114,14 @@ internal class PublishingInfoValidationTest : StringSpec({
             developer { properties.put("bad key", "value") }
             contributor { properties.put("unknown:prefix", "value") }
         }
-        info.validate().map { it.field }.toSet() shouldBe setOf(
-            "1invalid",
-            "bad key",
-            "unknown:prefix"
-        )
+        val failure = shouldThrow<GradleException> { info.validate(problems) }
+        failure.message shouldBe """
+            Invalid XML property name (1invalid)
+            Invalid XML property name (bad key)
+            Invalid XML property name (unknown:prefix)
+        """.trimIndent()
     }
 })
-
-private fun newInfo() = ProjectBuilder.builder().build().objects.newInstance(PublishingInfoExtension::class.java)
 
 internal abstract class ProblemServices {
     @get:Inject

@@ -1,26 +1,29 @@
 package io.hndrs.gradle.plugin
 
-import org.gradle.api.GradleException
+import io.hndrs.gradle.plugin.validation.validate
+import javax.inject.Inject
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.api.initialization.Settings
-import org.gradle.api.problems.ProblemGroup
-import org.gradle.api.problems.ProblemId
 import org.gradle.api.problems.Problems
-import org.gradle.api.problems.Severity
 import org.gradle.api.publish.PublishingExtension
 import org.gradle.api.publish.maven.MavenPublication
-import org.gradle.util.GradleVersion
-import javax.inject.Inject
 
+/**
+ * Registers the `publishingInfo` block in settings and applies its [PublishingInfoExtension]
+ * to every Maven publication in projects that apply `maven-publish`.
+ *
+ * Shared metadata is validated once when settings evaluation finishes, even for tasks
+ * that do not publish artifacts. Publication-specific overrides are outside that check.
+ */
 class PublishingInfoPlugin @Inject constructor(private val problems: Problems) : Plugin<Settings> {
     override fun apply(settings: Settings) {
-        val defaults = settings.extensions.create("publishingInfo", PublishingInfoExtension::class.java)
+        val extension = settings.extensions.create("publishingInfo", PublishingInfoExtension::class.java)
         settings.gradle.settingsEvaluated {
-            problems.reportMetadata(defaults.validate())
+            extension.validate(problems)
         }
         settings.gradle.lifecycle.beforeProject {
-            configurePublishingInfo(defaults)
+            configurePublishingInfo(extension)
         }
     }
 }
@@ -33,34 +36,18 @@ internal fun Project.configurePublishingInfo(defaults: PublishingInfoExtension) 
             .withType(MavenPublication::class.java).configureEach {
                 pom.name.convention(defaults.name.orElse(projectName))
                 pom.description.convention(defaults.description.orElse(projectDescription))
-                pom.configureMetadata(defaults)
+                pom.url.convention(defaults.url)
+                pom.inceptionYear.convention(defaults.inceptionYear)
+                pom.properties.putAll(defaults.properties)
+
+                pom.configureIssueManagement(defaults)
+                pom.configureCiManagement(defaults)
+                pom.configureMailingLists(defaults)
+                pom.configureOrganization(defaults)
+                pom.configureScm(defaults)
+                pom.configureLicenses(defaults)
+                pom.configureDevelopers(defaults)
+                pom.configureContributors(defaults)
             }
     }
-}
-
-@Suppress("DEPRECATION") // Gradle 9.0–9.8 require the original Problems API.
-internal fun Problems.reportMetadata(findings: List<MetadataProblem>) {
-    if (findings.isEmpty()) return
-
-    val errors = findings.filter { it.isError }
-    val legacy = GradleVersion.current().baseVersion < GradleVersion.version("9.9.0")
-    val reports = errors.ifEmpty { findings }.map { finding ->
-        val key = finding.title.lowercase().replace(' ', '-')
-        val id = if (legacy) {
-            ProblemId.create(key, finding.title, ProblemGroup.create("publishing-info", "Publishing metadata"))
-        } else {
-            groups.delivery.publishing.group("publishing-info").problemId(key)
-        }
-        reporter.create(id) {
-            if (legacy && finding.isError) severity(Severity.ERROR)
-            contextualLabel(finding.message)
-            solution(finding.solution)
-        }
-    }
-
-    if (errors.isNotEmpty()) {
-        val failure = GradleException(errors.joinToString("\n") { it.message })
-        throw reporter.throwing(failure, reports)
-    }
-    reporter.report(reports)
 }
