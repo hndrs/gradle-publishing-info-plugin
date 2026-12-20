@@ -1,15 +1,23 @@
-# Gradle Publishing Info
+<p align="center">
+  <img src="docs/publishing-info.svg" width="76" height="76" alt="">
+</p>
 
-[![Gradle Plugin Portal](https://img.shields.io/gradle-plugin-portal/v/io.hndrs.publishing-info?style=flat&logo=gradle&logoColor=white&label=Plugin%20Portal&color=087E83)](https://plugins.gradle.org/plugin/io.hndrs.publishing-info)
-[![CI](https://img.shields.io/github/actions/workflow/status/hndrs/gradle-publishing-info-plugin/test.yml?branch=main&style=flat&logo=githubactions&logoColor=white&label=CI)](https://github.com/hndrs/gradle-publishing-info-plugin/actions/workflows/test.yml)
-[![Coverage](https://img.shields.io/sonar/coverage/hndrs_gradle-publishing-info-plugin?server=https%3A%2F%2Fsonarcloud.io&style=flat&logo=sonar&logoColor=white&label=Coverage)](https://sonarcloud.io/dashboard?id=hndrs_gradle-publishing-info-plugin)
-[![MIT license](https://img.shields.io/badge/License-MIT-087E83?style=flat)](LICENSE)
+<h1 align="center">Gradle Publishing Info</h1>
 
-**Define your Maven POM metadata once and share it across every publication in your Gradle build.**
+<p align="center"><strong>Maven metadata, configured once. Everywhere you publish.</strong></p>
 
-Publishing a new module? It can inherit your licenses, developers and repository
-details as soon as you apply `maven-publish`. When your project moves or a new
-maintainer joins, update one block in Gradle settings.
+<p align="center">
+  <a href="https://plugins.gradle.org/plugin/io.hndrs.publishing-info">Plugin Portal</a> ·
+  <a href="#quick-start">Quick start</a> ·
+  <a href="docs/configuration.md">Configuration</a> ·
+  <a href="#try-the-sample">Sample</a> ·
+  <a href="docs/migration.md">Migration</a> ·
+  <a href="CHANGELOG.md">Changelog</a>
+</p>
+
+Share licenses, developers and repository details across every Maven publication
+in your Gradle build. When a new maintainer joins, update one block in settings.
+When you add a module, it inherits those defaults automatically.
 
 | 4.0 compatibility | Support |
 | --- | --- |
@@ -18,25 +26,12 @@ maintainer joins, update one block in Gradle settings.
 | Configuration Cache | Supported |
 | Build Cache | Supported |
 
-## What you can do
-
-- **Write less configuration.** `github("example/library")` fills in the homepage
-  and SCM connections. `license("MIT")` adds the official license name and SPDX URL.
-- **Customize each module.** [Override individual fields](#defaults-and-overrides)
-  for a project or publication. Change the organization name and keep its shared URL.
-- **Reuse existing metadata.** [Import JSON or YAML](docs/imports.md) from a file
-  or HTTPS endpoint. Unrelated tasks can run without fetching remote metadata.
-- **Preview before publishing.** Run [`./gradlew publishingInfo`](#inspect-your-metadata)
-  to inspect the generated POMs and see validation status without uploading anything.
-
-> **4.0.0 is unreleased.** [Try the sample](#try-the-sample) locally, read the
-> [migration guide](#migrating-from-3x) or use the
-> [published 3.1.0 guide](https://github.com/hndrs/gradle-publishing-info-plugin/blob/v3.1.0/README.md).
-
 ## Quick start
 
-Apply the plugin once in `settings.gradle.kts`. If you already publish with
-`maven-publish`, this is all you need. Each included build has its own settings.
+> **4.0.0 is unreleased.** [Try the sample](#try-the-sample) locally or see the
+> [published 3.1.0 guide](https://github.com/hndrs/gradle-publishing-info-plugin/blob/v3.1.0/README.md).
+
+Already using `maven-publish`? Add this to `settings.gradle.kts` once for the whole build.
 
 ```kotlin
 plugins {
@@ -50,6 +45,19 @@ publishingInfo {
     developer("Alex Smith", "alex@example.org", id = "alex")
 }
 ```
+
+## What you can do
+
+- **Write less configuration.** `github("example/library")` fills in the homepage
+  and SCM connections. `license("MIT")` adds the official license name and SPDX URL.
+- **Customize each module.** [Override individual fields](#defaults-and-overrides)
+  for a project or publication. Change the organization name and keep its shared URL.
+- **Reuse existing metadata.** [Import JSON or YAML](docs/imports.md) from a file
+  or HTTPS endpoint. Unrelated tasks can run without fetching remote metadata.
+- **Preview before publishing.** Run [`./gradlew publishingInfo`](#inspect-your-metadata)
+  to inspect the generated POMs and see validation status without uploading anything.
+
+## Create a Maven publication
 
 If you're setting up your first Maven publication for a Java library, add
 this to `build.gradle.kts`.
@@ -88,7 +96,8 @@ To inspect the XML for the example above, open
 ## Defaults and overrides
 
 Use `publishingInfo` in a module's `build.gradle.kts` to override settings for
-all its publications. The module must apply `maven-publish`.
+all its publications. The module must apply `maven-publish`. Each included build
+has its own settings.
 
 ```kotlin
 publishingInfo {
@@ -121,23 +130,9 @@ entries added directly in `pom { }` apply only to that publication.
 - [JSON and YAML files, remote URLs, caching and credentials](docs/imports.md)
 - [Metadata schema](schema/publishing-info.schema.json)
 
-## Migrating from 3.x
-
-1. Move the plugin from the root `build.gradle.kts` to `settings.gradle.kts`.
-   Move shared metadata there too. Remove `applyFromRoot` and the old data class imports.
-2. Keep module-specific overrides in projects that apply `maven-publish`.
-   Check modules that previously opted out of shared metadata. They now inherit it automatically.
-3. Replace constructors with shortcuts or nested blocks. Repeat a block for each list entry.
-
-| 3.x | 4.0 |
-| --- | --- |
-| `organization = Organization("Example", "https://example.org")` | `organization("Example", "https://example.org")` |
-| `license = License(licenseUrl, "Custom")` | `license { name = "Custom"; url = licenseUrl }` |
-| `developers = listOf(Developer("alex", "Alex"))` | `developer("Alex", id = "alex")` |
-| `contributers = listOf(Contributor("Sam"))` | `contributor("Sam")` |
-| `scm = Scm(gitConnection, repoUrl)` | `scm { connection = gitConnection; url = repoUrl }` |
-
 ## Compatibility
+
+[![Coverage](https://img.shields.io/sonar/coverage/hndrs_gradle-publishing-info-plugin?server=https%3A%2F%2Fsonarcloud.io&style=flat&logo=sonar&logoColor=white&label=Coverage)](https://sonarcloud.io/dashboard?id=hndrs_gradle-publishing-info-plugin) · [CI results](https://github.com/hndrs/gradle-publishing-info-plugin/actions/workflows/test.yml)
 
 The [compatibility suite](.github/workflows/test.yml) runs on Java 17 with
 both Kotlin and Groovy builds. Gradle can reuse the configuration cache between
