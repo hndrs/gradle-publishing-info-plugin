@@ -1,6 +1,7 @@
 plugins {
     `kotlin-dsl`
     jacoco
+    alias(libs.plugins.testkit.jacoco)
     alias(libs.plugins.plugin.publish)
     alias(libs.plugins.sonarqube)
 }

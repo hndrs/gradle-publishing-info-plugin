@@ -71,7 +71,10 @@ internal class PublishingInfoFunctionalTest : StringSpec({
         withProject {
             resolve("settings.gradle.kts").writeText(
                 """
-                plugins { id("io.hndrs.publishing-info") }
+                plugins {
+                    id("jacoco-testkit-coverage")
+                    id("io.hndrs.publishing-info")
+                }
                 publishingInfo {
                     inceptionYear = "invalid"
                     properties.put("bad key", "value")
@@ -94,7 +97,10 @@ internal class PublishingInfoFunctionalTest : StringSpec({
         withProject {
             resolve("settings.gradle.kts").writeText(
                 """
-                plugins { id("io.hndrs.publishing-info") }
+                plugins {
+                    id("jacoco-testkit-coverage")
+                    id("io.hndrs.publishing-info")
+                }
                 rootProject.name = "standalone"
                 publishingInfo {
                     name = "Tools & Utilities"
@@ -126,21 +132,66 @@ internal class PublishingInfoFunctionalTest : StringSpec({
         }
     }
 
+    "debug logging lists shared metadata and redacts private fields" {
+        withProject {
+            resolve("settings.gradle.kts").writeText(
+                """
+                plugins {
+                    id("jacoco-testkit-coverage")
+                    id("io.hndrs.publishing-info")
+                }
+                publishingInfo {
+                    name = "Example library"
+                    url = "https://user:secret@example.org/library?token=secret"
+                    properties.put("encoding", "secretValue")
+                    developer { email = "secret@example.org" }
+                    license { name = "MIT" }
+                }
+                """.trimIndent()
+            )
+            val output = runner("help", "--debug").build().output
+            assertSoftly(output) {
+                this shouldContainOnlyOnce "[publishing-info] Shared metadata:"
+                this shouldContain "    - encoding"
+            }
+            val summary = output.substringAfter("[publishing-info] Shared metadata:")
+                .substringBefore("    - encoding")
+            assertSoftly(summary) {
+                this shouldContain "Name: Example library"
+                this shouldContain "URL: https://example.org/library"
+                this shouldContain "Licenses (1):"
+                this shouldContain "    - MIT"
+                this shouldContain "Properties (1):"
+                this shouldNotContain "secret"
+            }
+        }
+    }
+
     "the isolated sample uses settings metadata and project defaults even after configuration cache reuse" {
         withProject {
             copySample()
             val build = runner(
                 "build",
+                "--info",
                 "generatePomFileForSamplePublication",
                 "generatePomFileForSubproject1Publication",
                 "generatePomFileForSubproject2Publication"
             )
-            build.build()
+            assertSoftly(build.build().output) {
+                this shouldContainOnlyOnce "[publishing-info] Configuring shared Maven publishing metadata"
+                this shouldContainOnlyOnce "[publishing-info] Configured publication 'sample' in project ':'"
+                this shouldContainOnlyOnce "[publishing-info] Configured publication 'subproject1' in project ':subproject1'"
+                this shouldContainOnlyOnce "[publishing-info] Configured publication 'subproject2' in project ':subproject2'"
+                this shouldNotContain "[publishing-info] Shared metadata:"
+            }
             // Force fresh XML generation from the cached configuration.
             for (module in listOf(this, resolve("subproject1"), resolve("subproject2"))) {
                 module.resolve("build/publications").deleteRecursively()
             }
-            build.build().output shouldContain "Configuration cache entry reused."
+            assertSoftly(build.build().output) {
+                this shouldContain "Configuration cache entry reused."
+                this shouldNotContain "[publishing-info]"
+            }
 
             pom("sample").checkSampleMetadata("sample")
             resolve("subproject1").pom("subproject1").checkSampleMetadata("subproject1")
@@ -195,7 +246,10 @@ internal class PublishingInfoFunctionalTest : StringSpec({
         withProject {
             resolve("settings.gradle.kts").writeText(
                 """
-                plugins { id("io.hndrs.publishing-info") }
+                plugins {
+                    id("jacoco-testkit-coverage")
+                    id("io.hndrs.publishing-info")
+                }
                 rootProject.name = "library"
                 publishingInfo {
                     mailingList { name = "First" }
@@ -218,7 +272,7 @@ internal class PublishingInfoFunctionalTest : StringSpec({
                 publishing.publications.create<MavenPublication>("library")
                 """.trimIndent()
             )
-            runner("generatePomFileForLibraryPublication").build()
+            runner("generatePomFileForLibraryPublication").build().output shouldNotContain "[publishing-info]"
             assertSoftly(pom("library")) {
                 value("mailingLists/mailingList[1]/name") shouldBe "First"
                 value("mailingLists/mailingList[2]/name") shouldBe "Second"
@@ -236,7 +290,10 @@ internal class PublishingInfoFunctionalTest : StringSpec({
         withProject {
             resolve("settings.gradle.kts").writeText(
                 """
-                plugins { id("io.hndrs.publishing-info") }
+                plugins {
+                    id("jacoco-testkit-coverage")
+                    id("io.hndrs.publishing-info")
+                }
                 rootProject.name = "library"
                 """.trimIndent()
             )
@@ -247,7 +304,7 @@ internal class PublishingInfoFunctionalTest : StringSpec({
                 description = "Late description"
                 """.trimIndent()
             )
-            runner("generatePomFileForLibraryPublication").build()
+            runner("generatePomFileForLibraryPublication").build().output shouldNotContain "[publishing-info]"
             assertSoftly(pom("library")) {
                 value("name") shouldBe "library"
                 value("description") shouldBe "Late description"
@@ -272,7 +329,11 @@ private fun File.copySample() {
     File(sample.toURI()).copyRecursively(this)
     // TestKit injects the plugin instead of resolving the sample's included build.
     val settings = resolve("settings.gradle.kts")
-    settings.writeText(settings.readText().replace("""includeBuild("../")""", ""))
+    settings.writeText(
+        settings.readText()
+            .replace("""includeBuild("../")""", "")
+            .replace("plugins {", "plugins {\n    id(\"jacoco-testkit-coverage\")")
+    )
 }
 
 private fun File.runner(vararg tasks: String, isolated: Boolean = true): GradleRunner = GradleRunner.create()

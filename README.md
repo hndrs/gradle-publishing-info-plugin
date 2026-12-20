@@ -111,6 +111,13 @@ Resolve these errors first to see any remaining warnings.
 Omitted fields are allowed. The plugin does not enforce repository-specific rules
 or validate overrides made directly in a publication.
 
+### Logging
+
+- `--info` shows which Maven publications the plugin configures.
+- `--debug` also shows shared metadata values and list entries.
+
+Review debug logs before sharing them. They may contain sensitive information.
+
 ### Migrating from 3.x
 
 - Move the plugin declaration and shared `publishingInfo` block to settings.
