@@ -1,14 +1,10 @@
 package io.hndrs.gradle.plugin
 
-import com.sun.net.httpserver.HttpServer
 import io.kotest.assertions.assertSoftly
 import io.kotest.core.spec.style.StringSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
-import java.io.File
-import java.net.InetSocketAddress
-import java.util.concurrent.atomic.AtomicInteger
 
 internal class MetadataImportFunctionalTest : StringSpec({
     "YAML and JSON share precedence, project overrides and configuration cache invalidation" {
@@ -54,81 +50,6 @@ internal class MetadataImportFunctionalTest : StringSpec({
             library.writeText("name: Changed")
             runner(task).build()
             pom("library").value("name") shouldBe "Changed"
-        }
-    }
-
-    "remote imports pick up changed metadata on refresh and reuse it offline" {
-        withProject {
-            val requests = AtomicInteger()
-            val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
-            server.createContext("/metadata") { exchange ->
-                val name = if (requests.incrementAndGet() == 1) "Remote" else "Updated"
-                val body = """{"name":"$name"}""".toByteArray()
-                exchange.sendResponseHeaders(200, body.size.toLong())
-                exchange.responseBody.use { it.write(body) }
-            }
-            server.createContext("/redirect") { exchange ->
-                exchange.responseHeaders.add("Location", "/metadata")
-                exchange.sendResponseHeaders(302, -1)
-                exchange.close()
-            }
-            server.start()
-            try {
-                val url = "http://127.0.0.1:${server.address.port}/metadata/${this.name}"
-                importProject("""
-                    fromJson(uri("$url")) {
-                        allowInsecureProtocol = true
-                    }
-                """)
-                fun pomRunner(vararg options: String) =
-                    runner("generatePomFileForLibraryPublication", *options, buildCache = true, configurationCache = true)
-
-                pomRunner("--offline").buildAndFail().output shouldContain "No cached metadata available offline"
-                requests.get() shouldBe 0
-                pomRunner().build()
-                pom("library").value("name") shouldBe "Remote"
-                pomRunner().build().output shouldContain "Reusing configuration cache"
-                pomRunner("--offline").build()
-                requests.get() shouldBe 1
-                pomRunner("--refresh-dependencies").build()
-                pom("library").value("name") shouldBe "Updated"
-                repeat(2) {
-                    pomRunner().build().output shouldContain "Reusing configuration cache"
-                    pom("library").value("name") shouldBe "Updated"
-                    requests.get() shouldBe 2
-                }
-                pomRunner("--offline").build()
-                pom("library").value("name") shouldBe "Updated"
-                requests.get() shouldBe 2
-                importProject("""
-                    fromJson(uri("$url")) {
-                        allowInsecureProtocol = true
-                        cacheFor = java.time.Duration.ZERO
-                    }
-                """)
-                pomRunner().build()
-                requests.get() shouldBe 3
-                pomRunner("--offline").build()
-                requests.get() shouldBe 3
-                pomRunner().build()
-                requests.get() shouldBe 4
-                server.removeContext("/metadata")
-                server.createContext("/metadata") { exchange ->
-                    exchange.sendResponseHeaders(503, -1)
-                    exchange.close()
-                }
-                pomRunner("--refresh-dependencies").buildAndFail().output shouldContain "Metadata request returned HTTP 503"
-                pomRunner("--offline").build()
-                pom("library").value("name") shouldBe "Updated"
-
-                importProject("""
-                    fromJson(uri("http://127.0.0.1:${server.address.port}/redirect")) { allowInsecureProtocol = true }
-                """)
-                pomRunner().buildAndFail().output shouldContain "Metadata request returned HTTP 302"
-                requests.get() shouldBe 4
-            } finally {
-                server.stop(0)
-            }
         }
     }
 

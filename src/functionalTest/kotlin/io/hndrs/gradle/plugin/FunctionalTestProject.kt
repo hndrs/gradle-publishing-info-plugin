@@ -66,3 +66,6 @@ internal fun File.copySample() {
             .replace("plugins {", "plugins {\n    id(\"jacoco-testkit-coverage\")")
     )
 }
+
+internal fun File.pomRunner(vararg options: String): GradleRunner =
+    runner("generatePomFileForLibraryPublication", *options, buildCache = true)
