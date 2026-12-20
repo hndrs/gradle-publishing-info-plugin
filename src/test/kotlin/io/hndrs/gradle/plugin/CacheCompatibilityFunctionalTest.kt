@@ -6,6 +6,7 @@ import io.kotest.core.spec.style.StringSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
+import org.gradle.testkit.runner.GradleRunner
 import org.gradle.testkit.runner.TaskOutcome
 import java.io.File
 import java.net.InetSocketAddress
@@ -22,12 +23,15 @@ internal class CacheCompatibilityFunctionalTest : StringSpec({
                 project.resolve("info.json").writeText("""{"name":"Original"}""")
             }
 
-            original.archivePom("Original", configurationCache = false) shouldBe TaskOutcome.SUCCESS
-            original.archivePom("Original", configurationCache = false) shouldBe TaskOutcome.FROM_CACHE
-            relocated.archivePom("Original", configurationCache = false) shouldBe TaskOutcome.FROM_CACHE
+            fun File.archivePom(expected: String) =
+                runner("archivePom", buildCache = true, configurationCache = false).checkArchive(expected)
+
+            original.archivePom("Original") shouldBe TaskOutcome.SUCCESS
+            original.archivePom("Original") shouldBe TaskOutcome.FROM_CACHE
+            relocated.archivePom("Original") shouldBe TaskOutcome.FROM_CACHE
 
             relocated.resolve("info.json").writeText("""{"name":"Changed"}""")
-            relocated.archivePom("Changed", configurationCache = false) shouldBe TaskOutcome.SUCCESS
+            relocated.archivePom("Changed") shouldBe TaskOutcome.SUCCESS
         }
     }
 
@@ -39,7 +43,11 @@ internal class CacheCompatibilityFunctionalTest : StringSpec({
             )
             val json = resolve("info.json")
             json.writeText("""{"name":"First"}""")
-            fun generate() = runner("generatePomFileForLibraryPublication", "--no-build-cache").build().output
+            fun generate() = runner(
+                "generatePomFileForLibraryPublication",
+                buildCache = false,
+                configurationCache = true
+            ).build().output
 
             generate()
             generate() shouldContain "Reusing configuration cache"
@@ -69,6 +77,9 @@ internal class CacheCompatibilityFunctionalTest : StringSpec({
     "both caches follow changes to expired remote metadata and preserve the latest POM offline" {
         withProject {
             val project = resolve("project")
+            fun archivePom(expected: String, vararg options: String) =
+                project.runner("archivePom", *options, buildCache = true, configurationCache = true).checkArchive(expected)
+
             val remoteName = AtomicReference("First")
             val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
             server.createContext("/metadata") { exchange ->
@@ -86,14 +97,14 @@ internal class CacheCompatibilityFunctionalTest : StringSpec({
                     }
                     """.trimIndent()
                 )
-                project.archivePom("First") shouldBe TaskOutcome.SUCCESS
-                project.archivePom("First") shouldBe TaskOutcome.FROM_CACHE
+                archivePom("First") shouldBe TaskOutcome.SUCCESS
+                archivePom("First") shouldBe TaskOutcome.FROM_CACHE
                 remoteName.set("Second")
-                project.archivePom("Second") shouldBe TaskOutcome.SUCCESS
+                archivePom("Second") shouldBe TaskOutcome.SUCCESS
             } finally {
                 server.stop(0)
             }
-            project.archivePom("Second", "--offline") shouldBe TaskOutcome.FROM_CACHE
+            archivePom("Second", "--offline") shouldBe TaskOutcome.FROM_CACHE
         }
     }
 })
@@ -116,14 +127,15 @@ private fun File.archiveProject(shared: String) {
     )
 }
 
-private fun File.archivePom(expected: String, vararg options: String, configurationCache: Boolean = true): TaskOutcome {
-    resolve("build").deleteRecursively() shouldBe true
-    val build = runner("archivePom", "--build-cache", *options, configurationCache = configurationCache).build()
-    pom("library").value("name") shouldBe expected
-    ZipFile(resolve("build/archives/publication.zip")).use { archive ->
+private fun GradleRunner.checkArchive(expected: String): TaskOutcome {
+    val project = requireNotNull(projectDir)
+    project.resolve("build").deleteRecursively() shouldBe true
+    val result = build()
+    project.pom("library").value("name") shouldBe expected
+    ZipFile(project.resolve("build/archives/publication.zip")).use { archive ->
         val entry = archive.getEntry("pom-default.xml")
         archive.getInputStream(entry).bufferedReader().use { it.readText() } shouldBe
-            resolve("build/publications/library/pom-default.xml").readText()
+            project.resolve("build/publications/library/pom-default.xml").readText()
     }
-    return requireNotNull(build.task(":archivePom")).outcome
+    return requireNotNull(result.task(":archivePom")).outcome
 }

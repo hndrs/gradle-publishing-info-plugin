@@ -15,6 +15,7 @@ internal fun withProject(test: File.() -> Unit) {
 
 internal fun File.runner(
     vararg tasks: String,
+    buildCache: Boolean = false,
     configurationCache: Boolean = true,
     isolated: Boolean = configurationCache
 ): GradleRunner = GradleRunner.create()
@@ -24,6 +25,7 @@ internal fun File.runner(
     .withArguments(
         *tasks,
         "-Dorg.gradle.unsafe.isolated-projects=$isolated",
+        if (buildCache) "--build-cache" else "--no-build-cache",
         if (configurationCache) "--configuration-cache" else "--no-configuration-cache",
         "--configuration-cache-problems=fail",
         "--stacktrace"

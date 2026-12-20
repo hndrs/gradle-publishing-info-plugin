@@ -38,7 +38,7 @@ internal class PublishingInfoFunctionalTest : StringSpec({
                     }
                 """)
                 fun pomRunner(vararg options: String) =
-                    runner("generatePomFileForLibraryPublication", "--build-cache", *options)
+                    runner("generatePomFileForLibraryPublication", *options, buildCache = true, configurationCache = true)
 
                 pomRunner("--offline").buildAndFail().output shouldContain "No cached metadata available offline"
                 requests.get() shouldBe 0
