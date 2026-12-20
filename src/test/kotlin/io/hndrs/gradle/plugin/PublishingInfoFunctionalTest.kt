@@ -5,6 +5,7 @@ import io.kotest.core.spec.style.StringSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldContainOnlyOnce
+import io.kotest.matchers.string.shouldNotContain
 import org.gradle.testkit.runner.GradleRunner
 import org.w3c.dom.Document
 import java.io.File
@@ -52,13 +53,19 @@ internal class PublishingInfoFunctionalTest : StringSpec({
             resolve("settings.gradle.kts").writeText(
                 """
                 plugins { id("io.hndrs.publishing-info") }
-                publishingInfo { properties.put("bad key", "value") }
+                publishingInfo {
+                    inceptionYear = "invalid"
+                    properties.put("bad key", "value")
+                    properties.put("1invalid", "value")
+                }
                 """.trimIndent()
             )
             val result = runner("help").buildAndFail()
             result.output shouldContain """Invalid XML property name in publishingInfo.properties["bad key"]"""
             assertSoftly(resolve("build/reports/problems/problems-report.html").readText()) {
                 this shouldContain "\"severity\":\"ERROR\""
+                this shouldContain "1invalid"
+                this shouldNotContain "Invalid inception year"
                 this shouldContain "Use an XML element name such as project.build.sourceEncoding."
             }
         }

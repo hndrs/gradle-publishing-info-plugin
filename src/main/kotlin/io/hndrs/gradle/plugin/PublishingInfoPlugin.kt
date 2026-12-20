@@ -17,7 +17,7 @@ class PublishingInfoPlugin @Inject constructor(private val problems: Problems) :
     override fun apply(settings: Settings) {
         val defaults = settings.extensions.create("publishingInfo", PublishingInfoExtension::class.java)
         settings.gradle.settingsEvaluated {
-            reportMetadataProblems(defaults.validate(), problems)
+            problems.reportMetadata(defaults.validate())
         }
         settings.gradle.lifecycle.beforeProject {
             configurePublishingInfo(defaults)
@@ -38,33 +38,29 @@ internal fun Project.configurePublishingInfo(defaults: PublishingInfoExtension) 
     }
 }
 
-private val legacyProblemsApi = GradleVersion.current().baseVersion < GradleVersion.version("9.9.0")
-
 @Suppress("DEPRECATION") // Gradle 9.0–9.8 require the original Problems API.
-private fun Problems.idFor(issue: MetadataIssue): ProblemId =
-    if (legacyProblemsApi) {
-        ProblemId.create(issue.key, issue.title, ProblemGroup.create("publishing-info", "Publishing metadata"))
-    } else {
-        groups.delivery.publishing.group("publishing-info").problemId(issue.key)
+internal fun Problems.reportMetadata(findings: List<MetadataProblem>) {
+    if (findings.isEmpty()) return
+
+    val errors = findings.filter { it.isError }
+    val legacy = GradleVersion.current().baseVersion < GradleVersion.version("9.9.0")
+    val reports = errors.ifEmpty { findings }.map { finding ->
+        val key = finding.title.lowercase().replace(' ', '-')
+        val id = if (legacy) {
+            ProblemId.create(key, finding.title, ProblemGroup.create("publishing-info", "Publishing metadata"))
+        } else {
+            groups.delivery.publishing.group("publishing-info").problemId(key)
+        }
+        reporter.create(id) {
+            if (legacy && finding.isError) severity(Severity.ERROR)
+            contextualLabel(finding.message)
+            solution(finding.solution)
+        }
     }
 
-internal fun reportMetadataProblems(issues: List<MetadataProblem>, problems: Problems) {
-    if (issues.isEmpty()) return
-
-    val reporter = problems.reporter
-    val (errors, warnings) = issues.partition { it.isError }
-
-    fun MetadataProblem.toProblem() = reporter.create(problems.idFor(issue)) {
-        // Gradle before 9.9 defaults to WARNING even for problems passed to throwing().
-        @Suppress("DEPRECATION")
-        if (legacyProblemsApi && isError) severity(Severity.ERROR)
-        contextualLabel(message)
-        solution(issue.solution)
-    }
-
-    warnings.forEach { reporter.report(it.toProblem()) }
     if (errors.isNotEmpty()) {
         val failure = GradleException(errors.joinToString("\n") { it.message })
-        throw reporter.throwing(failure, errors.map { it.toProblem() })
+        throw reporter.throwing(failure, reports)
     }
+    reporter.report(reports)
 }

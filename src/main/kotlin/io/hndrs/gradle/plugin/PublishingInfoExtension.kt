@@ -60,4 +60,20 @@ abstract class PublishingInfoExtension @Inject constructor(private val objects: 
     fun contributor(action: Action<MavenPomContributor>) {
         contributors.add(objects.newInstance(MavenPomContributor::class.java).also(action::execute))
     }
+
+    internal fun validate(): List<MetadataProblem> {
+        val validator = MetadataValidator()
+        validator.checkYear(inceptionYear.orNull)
+        validator.checkProperties("properties", properties.keySet().get())
+        validator.checkUrl("url", url.orNull)
+        validator.checkUrl("organization.url", organization.orNull?.url?.orNull)
+        validator.checkUrl("scm.url", scm.orNull?.url?.orNull)
+        validator.checkUrl("issueManagement.url", issueManagement.orNull?.url?.orNull)
+        validator.checkUrl("ciManagement.url", ciManagement.orNull?.url?.orNull)
+        mailingLists.get().forEachIndexed(validator::checkMailingList)
+        licenses.get().forEachIndexed(validator::checkLicense)
+        developers.get().forEachIndexed(validator::checkDeveloper)
+        contributors.get().forEachIndexed(validator::checkContributor)
+        return validator.problems
+    }
 }

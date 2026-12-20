@@ -17,11 +17,11 @@ internal class PublishingInfoValidationTest : StringSpec({
         val problems = project.objects.newInstance(ProblemServices::class.java).problems
         val info = project.objects.newInstance(PublishingInfoExtension::class.java)
         info.inceptionYear.set("invalid")
-        reportMetadataProblems(info.validate(), problems)
+        problems.reportMetadata(info.validate())
 
         info.properties.put("bad key", "value")
         info.properties.put("2nd", "value")
-        val failure = shouldThrow<GradleException> { reportMetadataProblems(info.validate(), problems) }
+        val failure = shouldThrow<GradleException> { problems.reportMetadata(info.validate()) }
         assertSoftly(failure.message.orEmpty()) {
             this shouldContain """properties["bad key"]"""
             this shouldContain """properties["2nd"]"""
@@ -78,7 +78,7 @@ internal class PublishingInfoValidationTest : StringSpec({
         val info = newInfo()
         for (invalid in listOf("123", "12345", "20O1", "２０２１")) {
             info.inceptionYear.set(invalid)
-            info.validate().single().issue shouldBe MetadataIssue.INVALID_YEAR
+            info.validate().single().field shouldBe "inceptionYear"
         }
     }
 
@@ -89,9 +89,7 @@ internal class PublishingInfoValidationTest : StringSpec({
             developer {}
         }
         assertSoftly(info) {
-            validate().map { it.issue } shouldBe listOf(
-                MetadataIssue.INVALID_YEAR, MetadataIssue.EMPTY_LICENSE, MetadataIssue.EMPTY_DEVELOPER
-            )
+            validate().map { it.field } shouldBe listOf("inceptionYear", "license[0]", "developer[0]")
             inceptionYear.get() shouldBe "21"
         }
     }
