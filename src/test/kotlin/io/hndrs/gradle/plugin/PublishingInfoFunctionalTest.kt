@@ -35,10 +35,10 @@ internal class PublishingInfoFunctionalTest : StringSpec({
             val report = resolve("build/reports/problems/problems-report.html").readText()
             assertSoftly(report) {
                 for (label in listOf(
-                    "Invalid inception year in publishingInfo.inceptionYear",
-                    "Invalid URL in publishingInfo.url",
-                    "Empty license in publishingInfo.license[1]",
-                    "Empty developer in publishingInfo.developer[1]"
+                    "Invalid inception year (inceptionYear)",
+                    "Invalid URL (url)",
+                    "Empty license (license)",
+                    "Empty developer (developer)"
                 )) {
                     this shouldContainOnlyOnce label
                 }
@@ -61,7 +61,7 @@ internal class PublishingInfoFunctionalTest : StringSpec({
                 """.trimIndent()
             )
             val result = runner("help").buildAndFail()
-            result.output shouldContain """Invalid XML property name in publishingInfo.properties["bad key"]"""
+            result.output shouldContain "Invalid XML property name (bad key)"
             assertSoftly(resolve("build/reports/problems/problems-report.html").readText()) {
                 this shouldContain "\"severity\":\"ERROR\""
                 this shouldContain "1invalid"

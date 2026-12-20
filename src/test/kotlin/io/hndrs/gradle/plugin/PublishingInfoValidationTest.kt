@@ -23,8 +23,8 @@ internal class PublishingInfoValidationTest : StringSpec({
         info.properties.put("2nd", "value")
         val failure = shouldThrow<GradleException> { problems.reportMetadata(info.validate()) }
         assertSoftly(failure.message.orEmpty()) {
-            this shouldContain """properties["bad key"]"""
-            this shouldContain """properties["2nd"]"""
+            this shouldContain "bad key"
+            this shouldContain "2nd"
         }
     }
 
@@ -66,11 +66,8 @@ internal class PublishingInfoValidationTest : StringSpec({
             license { url.set("relative") }
         }
 
-        info.validate().map { it.field }.toSet() shouldBe setOf(
-            "url", "organization.url", "scm.url", "issueManagement.url", "ciManagement.url",
-            "mailingList[0].archive", "mailingList[0].otherArchives[0]", "license[0].url",
-            "developer[0].url", "developer[0].organizationUrl", "contributor[0].url",
-            "contributor[0].organizationUrl"
+        info.validate().groupingBy { it.field }.eachCount() shouldBe mapOf(
+            "url" to 8, "organizationUrl" to 2, "archive" to 1, "otherArchives" to 1
         )
     }
 
@@ -89,7 +86,7 @@ internal class PublishingInfoValidationTest : StringSpec({
             developer {}
         }
         assertSoftly(info) {
-            validate().map { it.field } shouldBe listOf("inceptionYear", "license[0]", "developer[0]")
+            validate().map { it.field } shouldBe listOf("inceptionYear", "license", "developer")
             inceptionYear.get() shouldBe "21"
         }
     }
@@ -102,9 +99,9 @@ internal class PublishingInfoValidationTest : StringSpec({
             contributor { properties.put("unknown:prefix", "value") }
         }
         info.validate().map { it.field }.toSet() shouldBe setOf(
-            """properties["1invalid"]""",
-            """developer[0].properties["bad key"]""",
-            """contributor[0].properties["unknown:prefix"]"""
+            "1invalid",
+            "bad key",
+            "unknown:prefix"
         )
     }
 })

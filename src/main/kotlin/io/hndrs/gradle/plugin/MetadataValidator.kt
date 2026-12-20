@@ -15,7 +15,7 @@ internal data class MetadataProblem(
     val solution: String,
     val isError: Boolean = false
 ) {
-    val message get() = "$title in publishingInfo.$field"
+    val message get() = "$title ($field)"
 }
 
 internal class MetadataValidator {
@@ -26,13 +26,13 @@ internal class MetadataValidator {
         DocumentBuilderFactory.newDefaultInstance().newDocumentBuilder().newDocument()
     }
 
-    fun checkProperties(field: String, keys: Set<String>) {
+    fun checkProperties(keys: Set<String>) {
         for (key in keys) {
             try {
                 xml.createElementNS(null, key)
             } catch (_: DOMException) {
                 problems += MetadataProblem(
-                    "$field[\"$key\"]", "Invalid XML property name",
+                    key, "Invalid XML property name",
                     "Use an XML element name such as project.build.sourceEncoding.", isError = true
                 )
             }
@@ -46,7 +46,7 @@ internal class MetadataValidator {
         }
     }
 
-    fun checkUrl(field: String, value: String?) {
+    fun checkUrl(value: String?, field: String = "url") {
         if (value == null) return
         val uri = try {
             URI(value)
@@ -63,38 +63,33 @@ internal class MetadataValidator {
         }
     }
 
-    fun checkMailingList(index: Int, list: MavenPomMailingList) {
-        checkUrl("mailingList[$index].archive", list.archive.orNull)
-        list.otherArchives.get().forEachIndexed { archive, url ->
-            checkUrl("mailingList[$index].otherArchives[$archive]", url)
-        }
+    fun checkMailingList(list: MavenPomMailingList) {
+        checkUrl(list.archive.orNull, "archive")
+        list.otherArchives.get().forEach { checkUrl(it, "otherArchives") }
     }
 
-    fun checkLicense(index: Int, license: MavenPomLicense) {
-        val field = "license[$index]"
+    fun checkLicense(license: MavenPomLicense) {
         val fields = with(license) { listOf(name, url, distribution, comments) }
         if (fields.all { it.orNull.isNullOrBlank() }) {
-            problems += MetadataProblem(field, "Empty license", "Add license details or remove the empty block.")
+            problems += MetadataProblem("license", "Empty license", "Add license details or remove the empty block.")
         }
-        checkUrl("$field.url", license.url.orNull)
+        checkUrl(license.url.orNull)
     }
 
-    fun checkDeveloper(index: Int, developer: MavenPomDeveloper) {
-        val field = "developer[$index]"
+    fun checkDeveloper(developer: MavenPomDeveloper) {
         val keys = developer.properties.keySet().get()
         val fields = with(developer) { listOf(id, name, email, url, organization, organizationUrl, timezone) }
         if (fields.all { it.orNull.isNullOrBlank() } && developer.roles.get().isEmpty() && keys.isEmpty()) {
-            problems += MetadataProblem(field, "Empty developer", "Add developer details or remove the empty block.")
+            problems += MetadataProblem("developer", "Empty developer", "Add developer details or remove the empty block.")
         }
-        checkProperties("$field.properties", keys)
-        checkUrl("$field.url", developer.url.orNull)
-        checkUrl("$field.organizationUrl", developer.organizationUrl.orNull)
+        checkProperties(keys)
+        checkUrl(developer.url.orNull)
+        checkUrl(developer.organizationUrl.orNull, "organizationUrl")
     }
 
-    fun checkContributor(index: Int, contributor: MavenPomContributor) {
-        val field = "contributor[$index]"
-        checkProperties("$field.properties", contributor.properties.keySet().get())
-        checkUrl("$field.url", contributor.url.orNull)
-        checkUrl("$field.organizationUrl", contributor.organizationUrl.orNull)
+    fun checkContributor(contributor: MavenPomContributor) {
+        checkProperties(contributor.properties.keySet().get())
+        checkUrl(contributor.url.orNull)
+        checkUrl(contributor.organizationUrl.orNull, "organizationUrl")
     }
 }
