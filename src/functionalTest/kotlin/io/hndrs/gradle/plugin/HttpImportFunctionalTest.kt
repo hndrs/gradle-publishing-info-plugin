@@ -38,6 +38,44 @@ internal class HttpImportFunctionalTest : StringSpec({
         }
     }
 
+    "list conventions survive isolation, deferred imports and project inheritance" {
+        withHttpImport { server ->
+            server.body = """{"licenses":[{"name":"Remote"}],"developers":[{"name":"Remote"}]}"""
+            resolve("settings.gradle.kts").appendText(
+                """
+
+                publishingInfo {
+                    license { name = "Settings" }
+                    val defaults = licenses.get()
+                    licenses.unset().convention(defaults)
+                    contributor("Shared")
+                }
+                """.trimIndent()
+            )
+            resolve("module.json").writeText("""{"developers":[{"name":"File"}]}""")
+            resolve("build.gradle.kts").appendText(
+                """
+
+                publishingInfo {
+                    fromJson(file("module.json"))
+                    val developer = project.objects.newInstance(org.gradle.api.publish.maven.MavenPomDeveloper::class.java)
+                    developer.name.set("Project")
+                    developers.convention(listOf(developer))
+                    val contributor = project.objects.newInstance(org.gradle.api.publish.maven.MavenPomContributor::class.java)
+                    contributor.name.set("Local")
+                    contributors.convention(listOf(contributor))
+                }
+                """.trimIndent()
+            )
+            pomRunner().build()
+            assertSoftly(pom("library")) {
+                value("licenses/license/name") shouldBe "Settings"
+                value("developers/developer/name") shouldBe "Project"
+                value("contributors/contributor/name") shouldBe "Local"
+            }
+        }
+    }
+
     "shared remote metadata reaches late plugin markers and preserves explicitly empty lists" {
         withHttpImport { server ->
             server.body = """

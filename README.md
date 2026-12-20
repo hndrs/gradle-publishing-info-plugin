@@ -211,8 +211,12 @@ Explicit DSL values win regardless of declaration order.
 - Licenses, developers, contributors and mailing lists each replace the entire
   lower-priority list. Repeated DSL blocks build the replacement list.
   Use `[]` in an import or `licenses.empty()` in the DSL to clear a list.
-  Entries declared directly in a publication's `pom { }` are added
-  to the resolved list.
+  A nonempty list supplied via `convention(...)` takes precedence over imports
+  in that scope and over lists inherited from settings.
+- The plugin preserves list order and duplicates. For example, calling
+  `license("MIT")` twice produces two license entries. Entries declared in
+  a publication's `pom { }` are added only to that publication, even if they
+  match entries from `publishingInfo`.
 
 ```kotlin
 plugins {

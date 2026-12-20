@@ -102,7 +102,7 @@ private fun Property<String>.fallback(value: String?) {
 }
 
 private fun <T : Any, D> ListProperty<T>.fallback(entries: List<D>?, create: (D) -> T) {
-    if (entries == null) return
+    if (entries == null || get().isNotEmpty()) return
     convention(entries.map(create))
     // Make the winning list explicit before inheritSections replaces the convention.
     set(get())
