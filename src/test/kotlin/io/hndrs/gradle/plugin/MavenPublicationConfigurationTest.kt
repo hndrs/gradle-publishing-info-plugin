@@ -15,8 +15,8 @@ import org.w3c.dom.Document
 internal class MavenPublicationConfigurationTest : StringSpec({
     "only publishing projects receive defaults, including publications created later" {
         val project = ProjectBuilder.builder().withName("library").build()
-        val defaults = project.objects.newInstance(PublishingInfoExtension::class.java)
-        project.configurePublishingInfo(defaults)
+        val shared = project.objects.newInstance(PublishingInfoExtension::class.java)
+        project.configurePublishingInfo(shared)
         project.extensions.findByType(PublishingExtension::class.java).shouldBeNull()
 
         project.pluginManager.apply("maven-publish")
@@ -36,12 +36,12 @@ internal class MavenPublicationConfigurationTest : StringSpec({
         project.pluginManager.apply("maven-publish")
         val first = project.publication("first").pom
         first.name.set("Explicit name")
-        val defaults = project.objects.newInstance(PublishingInfoExtension::class.java)
-        project.configurePublishingInfo(defaults)
+        val shared = project.objects.newInstance(PublishingInfoExtension::class.java)
+        project.configurePublishingInfo(shared)
         val second = project.publication("second").pom
-        defaults.name.set("Shared name")
-        defaults.description.set("Shared description")
-        defaults.properties.put("encoding", "UTF-8")
+        shared.name.set("Shared name")
+        shared.description.set("Shared description")
+        shared.properties.put("encoding", "UTF-8")
         first.properties.put("encoding", "ASCII")
 
         assertSoftly(first) {
@@ -55,14 +55,35 @@ internal class MavenPublicationConfigurationTest : StringSpec({
         }
     }
 
+    "a project can add a section absent from settings and explicitly clear shared lists" {
+        val project = ProjectBuilder.builder().build()
+        val shared = project.objects.newInstance(PublishingInfoExtension::class.java).apply {
+            license { name.set("MIT") }
+            developer { id.set("shared") }
+        }
+        val overrides = project.objects.newInstance(PublishingInfoExtension::class.java).apply {
+            organization { name.set("Local") }
+            licenses.empty()
+            developers.set(emptyList())
+        }
+        overrides.inheritSections(shared)
+
+        assertSoftly(overrides) {
+            organization.get().name.get() shouldBe "Local"
+            licenses.get().size shouldBe 0
+            developers.get().size shouldBe 0
+        }
+        shared.organization.orNull.shouldBeNull()
+    }
+
     "issue management keeps an explicit system and fills the URL" {
-        val pom = sectionPom { defaults ->
-            defaults.issueManagement {
+        val pom = sectionPom { metadata ->
+            metadata.issueManagement {
                 system.set("Shared")
                 url.set("https://example.org/issues")
             }
             issueManagement { system.set("Local") }
-            configureIssueManagement(defaults)
+            configureIssueManagement(metadata)
         }
         assertSoftly(pom) {
             value("issueManagement/system") shouldBe "Local"
@@ -71,21 +92,21 @@ internal class MavenPublicationConfigurationTest : StringSpec({
     }
 
     "CI management allows a publication to override the shared URL" {
-        val pom = sectionPom { defaults ->
-            defaults.ciManagement { url.set("https://example.org/ci") }
-            configureCiManagement(defaults)
+        val pom = sectionPom { metadata ->
+            metadata.ciManagement { url.set("https://example.org/ci") }
+            configureCiManagement(metadata)
             ciManagement { url.set("https://example.org/library/ci") }
         }
         pom.value("ciManagement/url") shouldBe "https://example.org/library/ci"
     }
 
     "mailing lists preserve archive order" {
-        val pom = sectionPom { defaults ->
-            defaults.mailingList {
+        val pom = sectionPom { metadata ->
+            metadata.mailingList {
                 otherArchives.add("https://example.org/first")
                 otherArchives.add("https://example.org/second")
             }
-            configureMailingLists(defaults)
+            configureMailingLists(metadata)
         }
         assertSoftly(pom) {
             value("mailingLists/mailingList/otherArchives/otherArchive[1]") shouldBe "https://example.org/first"
@@ -94,18 +115,18 @@ internal class MavenPublicationConfigurationTest : StringSpec({
     }
 
     "absent organization leaves the POM section out" {
-        val pom = sectionPom { defaults -> configureOrganization(defaults) }
+        val pom = sectionPom { metadata -> configureOrganization(metadata) }
         pom.value("count(organization)") shouldBe "0"
     }
 
     "SCM keeps the publication tag alongside the shared connection" {
-        val pom = sectionPom { defaults ->
-            defaults.scm {
+        val pom = sectionPom { metadata ->
+            metadata.scm {
                 connection.set("scm:git:https://example.org/repo")
                 tag.set("HEAD")
             }
             scm { tag.set("v2") }
-            configureScm(defaults)
+            configureScm(metadata)
         }
         assertSoftly(pom) {
             value("scm/tag") shouldBe "v2"
@@ -114,10 +135,10 @@ internal class MavenPublicationConfigurationTest : StringSpec({
     }
 
     "shared licenses are appended to existing licenses" {
-        val pom = sectionPom { defaults ->
+        val pom = sectionPom { metadata ->
             licenses { license { name.set("Local") } }
-            defaults.license { name.set("Shared") }
-            configureLicenses(defaults)
+            metadata.license { name.set("Shared") }
+            configureLicenses(metadata)
         }
         assertSoftly(pom) {
             value("licenses/license[1]/name") shouldBe "Local"
@@ -126,10 +147,10 @@ internal class MavenPublicationConfigurationTest : StringSpec({
     }
 
     "developers keep their individual roles" {
-        val pom = sectionPom { defaults ->
-            defaults.developer { roles.add("Maintainer") }
-            defaults.developer { roles.add("Reviewer") }
-            configureDevelopers(defaults)
+        val pom = sectionPom { metadata ->
+            metadata.developer { roles.add("Maintainer") }
+            metadata.developer { roles.add("Reviewer") }
+            configureDevelopers(metadata)
         }
         assertSoftly(pom) {
             value("developers/developer[1]/roles/role") shouldBe "Maintainer"
@@ -138,10 +159,10 @@ internal class MavenPublicationConfigurationTest : StringSpec({
     }
 
     "contributors keep their individual properties" {
-        val pom = sectionPom { defaults ->
-            defaults.contributor { properties.put("team", "Docs") }
-            defaults.contributor { properties.put("team", "Tools") }
-            configureContributors(defaults)
+        val pom = sectionPom { metadata ->
+            metadata.contributor { properties.put("team", "Docs") }
+            metadata.contributor { properties.put("team", "Tools") }
+            configureContributors(metadata)
         }
         assertSoftly(pom) {
             value("contributors/contributor[1]/properties/team") shouldBe "Docs"
@@ -151,7 +172,7 @@ internal class MavenPublicationConfigurationTest : StringSpec({
 
     "generated POM preserves optional license details, SCM tags and individual contact details" {
         val project = ProjectBuilder.builder().build()
-        val defaults = project.objects.newInstance(PublishingInfoExtension::class.java).apply {
+        val shared = project.objects.newInstance(PublishingInfoExtension::class.java).apply {
             organization { name.set("Example") }
             scm { tag.set("v1") }
             issueManagement { system.set("Issues") }
@@ -180,9 +201,10 @@ internal class MavenPublicationConfigurationTest : StringSpec({
                 properties.put("team", "Docs")
             }
         }
-        project.configurePublishingInfo(defaults)
+        project.configurePublishingInfo(shared)
         project.pluginManager.apply("maven-publish")
         project.publication("library")
+        project.configurePomSections(shared, project.extensions.getByType(PublishingInfoExtension::class.java))
         project.tasks.named("generatePomFileForLibraryPublication", GenerateMavenPom::class.java).get().doGenerate()
 
         assertSoftly(project.projectDir.pom("library")) {
@@ -214,8 +236,8 @@ private fun Project.publication(name: String): MavenPublication =
 private fun sectionPom(configure: MavenPom.(PublishingInfoExtension) -> Unit): Document {
     val project = ProjectBuilder.builder().build()
     project.pluginManager.apply("maven-publish")
-    val defaults = project.objects.newInstance(PublishingInfoExtension::class.java)
-    project.publication("library").pom.configure(defaults)
+    val shared = project.objects.newInstance(PublishingInfoExtension::class.java)
+    project.publication("library").pom.configure(shared)
     project.tasks.named("generatePomFileForLibraryPublication", GenerateMavenPom::class.java).get().doGenerate()
     return project.projectDir.pom("library")
 }

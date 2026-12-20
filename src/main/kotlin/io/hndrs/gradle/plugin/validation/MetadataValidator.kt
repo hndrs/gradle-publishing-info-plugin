@@ -11,7 +11,7 @@ import java.net.URISyntaxException
 import javax.xml.parsers.DocumentBuilderFactory
 
 /**
- * Checks shared Maven POM metadata
+ * Checks shared or project-specific Maven POM metadata.
  *
  * Each check adds warnings or errors to [findings] so all fields can be checked
  * before [MetadataProblemCollector.report] reports the results to Gradle.

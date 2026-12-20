@@ -67,9 +67,9 @@ artifacts. Each included build has its own settings.
 
 ### Defaults and overrides
 
-By default, the POM name and description come from the project. Set `name` or
-`description` in settings to share a value across publications. Explicit values
-on a publication take precedence. For example, in a module's `build.gradle.kts`:
+Settings supply defaults for the whole build. In a project that applies
+`maven-publish`, use `publishingInfo` in `build.gradle.kts` to override those defaults
+for all its Maven publications. Apply the publishing info plugin only in settings.
 
 ```kotlin
 plugins {
@@ -77,33 +77,40 @@ plugins {
     `maven-publish`
 }
 
-description = "Core library"
+publishingInfo {
+    organization { name = "Core team" } // Keeps the shared organization URL
+    license { name = "Apache-2.0" }     // Replaces the shared licenses
+    mailingLists.empty()                // Clears the shared mailing lists
+    properties.put("module", "core")
+}
 
 publishing {
     publications.create<MavenPublication>("library") {
         from(components["java"])
-        pom {
-            name = "Example Core"
-        }
+        pom { name = "Example Core" }
     }
 }
 ```
 
-Use `pom.properties.put(key, value)` to add or override a single shared property.
-
-Repeat `license`, `developer`, `contributor` or `mailingList` to add entries. Gradle combines
-these lists with entries added in individual publications. Declare each entry
-only once to avoid duplicates. Only share licenses that apply to every module.
+- Explicit POM fields take precedence over project values, then settings.
+  When neither supplies a name or description, Gradle uses the project's own.
+- Organization, SCM, issue management and CI management inherit individual fields.
+  Custom properties merge by key. Use `pom.properties.put(key, value)` for one publication.
+- Licenses, developers, contributors and mailing lists each inherit their shared list
+  until you declare a local entry. Repeated local blocks build the replacement list.
+  Use `licenses.empty()`, `developers.empty()`, `contributors.empty()` or `mailingLists.empty()`
+  to clear a list. Entries declared directly in a publication's POM are additional.
 
 ### Metadata validation
 
-Gradle checks shared settings once during configuration. Malformed URLs, inception
+The plugin checks settings once and validates local overrides when each publishing
+project finishes configuration. Malformed URLs, inception
 years other than four digits, and empty `license` or `developer` blocks produce
 warnings in the [Gradle Problems report](https://docs.gradle.org/current/userguide/reporting_problems.html).
 The plugin checks URL syntax locally and leaves your metadata unchanged.
 
 Custom property keys become XML element names. Invalid keys such as `bad key`
-or `1st` fail settings evaluation, even for non-publishing tasks. Use an
+or `1st` fail configuration, even for non-publishing tasks. Use an
 unqualified XML name such as `project.build.sourceEncoding`. This also applies
 to developer and contributor properties. Gradle reports all invalid keys together.
 Resolve these errors first to see any remaining warnings.
@@ -121,8 +128,8 @@ Review debug logs before sharing them. They may contain sensitive information.
 ### Migrating from 3.x
 
 - Move the plugin declaration and shared `publishingInfo` block to settings.
-- Remove project-level `publishingInfo` blocks, imports and `applyFromRoot`.
-  Move module-specific values into the project's description or a publication's POM.
+- Remove the old DSL imports and `applyFromRoot`. Keep module-specific overrides
+  in `publishingInfo` blocks in projects that apply `maven-publish`.
 - Replace data class constructors and lists with nested blocks as shown above.
   The old `contributers` list becomes one `contributor` block per person.
 

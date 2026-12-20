@@ -16,31 +16,34 @@ import javax.inject.Inject
 
 internal class PublishingInfoValidationTest : StringSpec({
     val project = ProjectBuilder.builder().build()
-    val problems = project.objects.newInstance(ProblemServices::class.java).problems
+
+    fun newCollector() = project.objects.newInstance(MetadataProblemCollector::class.java, "settings")
 
     fun newInfo() = project.objects.newInstance(PublishingInfoExtension::class.java)
 
     fun PublishingInfoExtension.reportedWarnings(): List<Problem> {
+        val problems = project.objects.newInstance(ProblemServices::class.java).problems
         val warnings = mutableListOf<Problem>()
         val reporter = object : ProblemReporter by problems.reporter {
             override fun report(problems: Collection<Problem>) {
                 warnings.addAll(problems)
             }
         }
-        validate(object : Problems by problems {
+        val recording = object : Problems by problems {
             override fun getReporter(): ProblemReporter = reporter
-        })
+        }
+        validate(project.objects.newInstance(MetadataProblemCollector::class.java, "settings", recording))
         return warnings
     }
 
     "the reporter keeps warnings nonfatal and reports all invalid property names together" {
         val info = newInfo()
         info.inceptionYear.set("invalid")
-        info.validate(problems)
+        info.validate(newCollector())
 
         info.properties.put("bad key", "value")
         info.properties.put("2nd", "value")
-        val failure = shouldThrow<GradleException> { info.validate(problems) }
+        val failure = shouldThrow<GradleException> { info.validate(newCollector()) }
         assertSoftly(failure.message.orEmpty()) {
             this shouldContain "bad key"
             this shouldContain "2nd"
@@ -114,11 +117,11 @@ internal class PublishingInfoValidationTest : StringSpec({
             developer { properties.put("bad key", "value") }
             contributor { properties.put("unknown:prefix", "value") }
         }
-        val failure = shouldThrow<GradleException> { info.validate(problems) }
+        val failure = shouldThrow<GradleException> { info.validate(newCollector()) }
         failure.message shouldBe """
-            Invalid XML property name (1invalid)
-            Invalid XML property name (bad key)
-            Invalid XML property name (unknown:prefix)
+            Invalid XML property name (settings: 1invalid)
+            Invalid XML property name (settings: bad key)
+            Invalid XML property name (settings: unknown:prefix)
         """.trimIndent()
     }
 })
