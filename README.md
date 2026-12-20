@@ -31,23 +31,47 @@ When you add a module, it inherits those defaults automatically.
 > **4.0.0 is unreleased.** [Try the sample](#try-the-sample) locally or see the
 > [published 3.1.0 guide](https://github.com/hndrs/gradle-publishing-info-plugin/blob/v3.1.0/README.md).
 
-Suppose your Markdown library has two modules, `core` and `html`. Both publish
-from the same GitHub repository under the MIT license. If you already use
-`maven-publish`, add this once in `settings.gradle.kts`.
+Suppose your Markdown library has two modules, `core` and `html`. Both use
+`maven-publish` and share a GitHub repository and an MIT license.
+
+Apply the plugin once in `settings.gradle.kts`.
 
 ```kotlin
 plugins {
     id("io.hndrs.publishing-info") version "4.0.0"
 }
+```
 
+**Configure the fields directly** in the same file.
+
+```kotlin
+publishingInfo {
+    url = "https://github.com/example/markdown"
+
+    scm {
+        url = "https://github.com/example/markdown"
+        connection = "scm:git:https://github.com/example/markdown.git"
+        developerConnection = "scm:git:ssh://git@github.com/example/markdown.git"
+    }
+
+    license {
+        name = "MIT License"
+        url = "https://spdx.org/licenses/MIT.html"
+    }
+}
+```
+
+**Or use two shortcuts** to replace the entire `publishingInfo` block.
+
+```kotlin
 publishingInfo {
     github("example/markdown")
     license("MIT")
 }
 ```
 
-Both POMs now include the GitHub homepage, Git connections, license name and
-SPDX URL. Each module keeps its own name and description.
+Both versions generate the same POM metadata for `core` and `html`. Each
+module keeps its own name and description.
 
 ## What you can do
 
