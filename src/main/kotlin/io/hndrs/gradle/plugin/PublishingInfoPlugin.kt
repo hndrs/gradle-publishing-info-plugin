@@ -1,16 +1,29 @@
 package io.hndrs.gradle.plugin
 
+import io.hndrs.gradle.plugin.validation.validate
+import javax.inject.Inject
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.api.initialization.Settings
+import org.gradle.api.problems.Problems
 import org.gradle.api.publish.PublishingExtension
 import org.gradle.api.publish.maven.MavenPublication
 
-class PublishingInfoPlugin : Plugin<Settings> {
+/**
+ * Registers the `publishingInfo` block in settings and applies its [PublishingInfoExtension]
+ * to every Maven publication in projects that apply `maven-publish`.
+ *
+ * Shared metadata is validated once when settings evaluation finishes, even for tasks
+ * that do not publish artifacts. Publication-specific overrides are outside that check.
+ */
+class PublishingInfoPlugin @Inject constructor(private val problems: Problems) : Plugin<Settings> {
     override fun apply(settings: Settings) {
-        val defaults = settings.extensions.create("publishingInfo", PublishingInfoExtension::class.java)
+        val extension = settings.extensions.create("publishingInfo", PublishingInfoExtension::class.java)
+        settings.gradle.settingsEvaluated {
+            extension.validate(problems)
+        }
         settings.gradle.lifecycle.beforeProject {
-            configurePublishingInfo(defaults)
+            configurePublishingInfo(extension)
         }
     }
 }
@@ -23,7 +36,18 @@ internal fun Project.configurePublishingInfo(defaults: PublishingInfoExtension) 
             .withType(MavenPublication::class.java).configureEach {
                 pom.name.convention(defaults.name.orElse(projectName))
                 pom.description.convention(defaults.description.orElse(projectDescription))
-                pom.configureMetadata(defaults)
+                pom.url.convention(defaults.url)
+                pom.inceptionYear.convention(defaults.inceptionYear)
+                pom.properties.putAll(defaults.properties)
+
+                pom.configureIssueManagement(defaults)
+                pom.configureCiManagement(defaults)
+                pom.configureMailingLists(defaults)
+                pom.configureOrganization(defaults)
+                pom.configureScm(defaults)
+                pom.configureLicenses(defaults)
+                pom.configureDevelopers(defaults)
+                pom.configureContributors(defaults)
             }
     }
 }

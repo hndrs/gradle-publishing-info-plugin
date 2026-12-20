@@ -95,6 +95,22 @@ Repeat `license`, `developer`, `contributor` or `mailingList` to add entries. Gr
 these lists with entries added in individual publications. Declare each entry
 only once to avoid duplicates. Only share licenses that apply to every module.
 
+### Metadata validation
+
+Gradle checks shared settings once during configuration. Malformed URLs, inception
+years other than four digits, and empty `license` or `developer` blocks produce
+warnings in the [Gradle Problems report](https://docs.gradle.org/current/userguide/reporting_problems.html).
+The plugin checks URL syntax locally and leaves your metadata unchanged.
+
+Custom property keys become XML element names. Invalid keys such as `bad key`
+or `1st` fail settings evaluation, even for non-publishing tasks. Use an
+unqualified XML name such as `project.build.sourceEncoding`. This also applies
+to developer and contributor properties. Gradle reports all invalid keys together.
+Resolve these errors first to see any remaining warnings.
+
+Omitted fields are allowed. The plugin does not enforce repository-specific rules
+or validate overrides made directly in a publication.
+
 ### Migrating from 3.x
 
 - Move the plugin declaration and shared `publishingInfo` block to settings.
