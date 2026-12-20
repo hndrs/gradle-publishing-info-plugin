@@ -1,20 +1,41 @@
-[![Maven metadata URL](https://img.shields.io/maven-metadata/v?color=green&label=GRADLE%20PLUGIN&metadataUrl=https%3A%2F%2Fplugins.gradle.org%2Fm2%2Fio%2Fhndrs%2Fpublishing-info%2Fio.hndrs.publishing-info.gradle.plugin%2Fmaven-metadata.xml&style=for-the-badge)](https://plugins.gradle.org/plugin/io.hndrs.publishing-info)
+# Gradle Publishing Info
+
+[![Gradle Plugin Portal](https://img.shields.io/maven-metadata/v?color=green&label=GRADLE%20PLUGIN&metadataUrl=https%3A%2F%2Fplugins.gradle.org%2Fm2%2Fio%2Fhndrs%2Fpublishing-info%2Fio.hndrs.publishing-info.gradle.plugin%2Fmaven-metadata.xml&style=for-the-badge)](https://plugins.gradle.org/plugin/io.hndrs.publishing-info)
 [![Coverage](https://img.shields.io/sonar/coverage/hndrs_gradle-publishing-info-plugin?server=https%3A%2F%2Fsonarcloud.io&style=for-the-badge)](https://sonarcloud.io/dashboard?id=hndrs_gradle-publishing-info-plugin)
 [![Sponsor](https://img.shields.io/static/v1?logo=GitHub&label=Sponsor&message=%E2%9D%A4&color=ff69b4&style=for-the-badge)](https://github.com/sponsors/marvinschramm)
 
-# Gradle Publishing Info
+**Define your Maven POM metadata once and share it across every publication in your Gradle build.**
 
-Declare Maven POM metadata once in Gradle settings. Every Maven publication in
-the build gets the same defaults, including publications created by other plugins.
-Each module can override just the fields it needs.
+Publishing a new module? It can inherit your licenses, developers and repository
+details as soon as you apply `maven-publish`. When your project moves or a new
+maintainer joins, update one block in Gradle settings.
 
-> **4.0.0 is unreleased.** For the published version, see the
-> [3.1.0 guide](https://github.com/hndrs/gradle-publishing-info-plugin/blob/v3.1.0/README.md).
-> To try 4.0 locally, run the [sample build](#try-the-sample).
+| 4.0 compatibility | Support |
+| --- | --- |
+| Gradle | Tested on 8.14.9, 9.0.0 and [9.9.4](gradle/wrapper/gradle-wrapper.properties) |
+| Java | 17 or newer |
+| Configuration Cache | Supported |
+| Build Cache | Supported |
+
+## What you can do
+
+- **Write less configuration.** `github("example/library")` fills in the homepage
+  and SCM connections. `license("MIT")` adds the official license name and SPDX URL.
+- **Customize each module.** [Override individual fields](#defaults-and-overrides)
+  for a project or publication. Change the organization name and keep its shared URL.
+- **Reuse existing metadata.** [Import JSON or YAML](docs/imports.md) from a file
+  or HTTPS endpoint. Unrelated tasks can run without fetching remote metadata.
+- **Preview before publishing.** Run [`./gradlew publishingInfo`](#inspect-your-metadata)
+  to inspect the generated POMs and see validation status without uploading anything.
+
+> **4.0.0 is unreleased.** [Try the sample](#try-the-sample) locally, read the
+> [migration guide](#migrating-from-3x) or use the
+> [published 3.1.0 guide](https://github.com/hndrs/gradle-publishing-info-plugin/blob/v3.1.0/README.md).
 
 ## Quick start
 
-Apply the plugin once in `settings.gradle.kts`. Each included build has its own settings.
+Apply the plugin once in `settings.gradle.kts`. If you already publish with
+`maven-publish`, this is all you need. Each included build has its own settings.
 
 ```kotlin
 plugins {
@@ -29,8 +50,8 @@ publishingInfo {
 }
 ```
 
-Keep your existing Maven publications. If you need one for a Java library,
-add this to `build.gradle.kts`.
+If you're setting up your first Maven publication for a Java library, add
+this to `build.gradle.kts`.
 
 ```kotlin
 plugins {
@@ -117,8 +138,11 @@ entries added directly in `pom { }` apply only to that publication.
 
 ## Compatibility
 
-Use Java 17 or newer. CI tests Gradle 8.14.9, 9.0.0 and the
-[repository wrapper](gradle/wrapper/gradle-wrapper.properties).
+The [compatibility suite](.github/workflows/test.yml) runs on Java 17 with
+both Kotlin and Groovy builds. Gradle can reuse the configuration cache between
+runs. Changes to imported metadata invalidate the affected configuration.
+Cacheable tasks that consume a generated POM can reuse their outputs from the
+build cache, even in a different checkout.
 
 The plugin also works with Maven publications created by other plugins.
 We verified Gradle plugin markers, Kotlin Multiplatform root, JVM and JS
