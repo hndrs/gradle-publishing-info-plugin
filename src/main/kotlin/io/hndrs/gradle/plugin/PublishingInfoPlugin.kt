@@ -24,7 +24,7 @@ class PublishingInfoPlugin @Inject constructor(private val settingsObjects: Obje
         val shared = settings.extensions.create("publishingInfo", PublishingInfoExtension::class.java)
         settings.gradle.settingsEvaluated {
             log.info("[publishing-info] Configuring shared Maven publishing metadata")
-            shared.validate(settingsObjects.newInstance(MetadataProblemCollector::class.java))
+            shared.validate(settingsObjects.newInstance(MetadataProblemCollector::class.java, "settings"))
             if (log.isDebugEnabled) {
                 log.debug("[publishing-info] {}", shared.metadataSummary())
             }
@@ -34,7 +34,8 @@ class PublishingInfoPlugin @Inject constructor(private val settingsObjects: Obje
         }
         settings.gradle.lifecycle.afterProject {
             val overrides = extensions.findByType(PublishingInfoExtension::class.java) ?: return@afterProject
-            overrides.validate(objects.newInstance(MetadataProblemCollector::class.java))
+            val scope = if (path == ":") "root project '$name'" else path
+            overrides.validate(objects.newInstance(MetadataProblemCollector::class.java, scope))
             configurePomSections(shared, overrides)
         }
     }

@@ -17,7 +17,7 @@ import javax.inject.Inject
 internal class PublishingInfoValidationTest : StringSpec({
     val project = ProjectBuilder.builder().build()
 
-    fun newCollector() = project.objects.newInstance(MetadataProblemCollector::class.java)
+    fun newCollector() = project.objects.newInstance(MetadataProblemCollector::class.java, "settings")
 
     fun newInfo() = project.objects.newInstance(PublishingInfoExtension::class.java)
 
@@ -32,7 +32,7 @@ internal class PublishingInfoValidationTest : StringSpec({
         val recording = object : Problems by problems {
             override fun getReporter(): ProblemReporter = reporter
         }
-        validate(project.objects.newInstance(MetadataProblemCollector::class.java, recording))
+        validate(project.objects.newInstance(MetadataProblemCollector::class.java, "settings", recording))
         return warnings
     }
 
@@ -119,9 +119,9 @@ internal class PublishingInfoValidationTest : StringSpec({
         }
         val failure = shouldThrow<GradleException> { info.validate(newCollector()) }
         failure.message shouldBe """
-            Invalid XML property name (1invalid)
-            Invalid XML property name (bad key)
-            Invalid XML property name (unknown:prefix)
+            Invalid XML property name (settings: 1invalid)
+            Invalid XML property name (settings: bad key)
+            Invalid XML property name (settings: unknown:prefix)
         """.trimIndent()
     }
 })

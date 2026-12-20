@@ -50,13 +50,13 @@ internal class PublishingInfoFunctionalTest : StringSpec({
                     this shouldContain "invalid-url"
                 }
                 for (label in listOf(
-                    "Invalid inception year (inceptionYear)",
-                    "Invalid URL (url)",
-                    "Invalid URL (archive)",
-                    "Invalid URL (otherArchives)",
-                    "Invalid URL (organizationUrl)",
-                    "Empty license (license)",
-                    "Empty developer (developer)"
+                    "Invalid inception year (settings: inceptionYear)",
+                    "Invalid URL (settings: url)",
+                    "Invalid URL (settings: archive)",
+                    "Invalid URL (settings: otherArchives)",
+                    "Invalid URL (settings: organizationUrl)",
+                    "Empty license (settings: license)",
+                    "Empty developer (settings: developer)"
                 )) {
                     this shouldContainOnlyOnce label
                 }
@@ -83,7 +83,7 @@ internal class PublishingInfoFunctionalTest : StringSpec({
                 """.trimIndent()
             )
             val result = runner("help").buildAndFail()
-            result.output shouldContain "Invalid XML property name (bad key)"
+            result.output shouldContain "Invalid XML property name (settings: bad key)"
             assertSoftly(resolve("build/reports/problems/problems-report.html").readText()) {
                 this shouldContain "\"severity\":\"ERROR\""
                 this shouldContain "1invalid"
@@ -280,6 +280,26 @@ internal class PublishingInfoFunctionalTest : StringSpec({
         }
     }
 
+    "identical warnings identify settings, the root and each affected project" {
+        withProject {
+            copySample()
+            val invalidYear = "\npublishingInfo { inceptionYear = \"123\" }"
+            resolve("settings.gradle.kts").appendText(invalidYear)
+            for (project in listOf(this, resolve("subproject1"), resolve("subproject2"))) {
+                project.resolve("build.gradle.kts").appendText(invalidYear)
+            }
+            runner(":help", ":subproject1:help", ":subproject2:help").build()
+
+            val report = resolve("build/reports/problems/problems-report.html").readText()
+            assertSoftly(report) {
+                for (scope in listOf("settings", "root project 'sample'", ":subproject1", ":subproject2")) {
+                    this shouldContainOnlyOnce "Invalid inception year ($scope: inceptionYear)"
+                }
+                this shouldContain "Use a four-digit year such as 2021."
+            }
+        }
+    }
+
     "invalid project metadata fails validation even without a publication" {
         withProject {
             copySample()
@@ -291,7 +311,8 @@ internal class PublishingInfoFunctionalTest : StringSpec({
                 }
                 """.trimIndent()
             )
-            runner(":subproject1:help").buildAndFail().output shouldContain "Invalid XML property name (invalid key)"
+            val result = runner(":subproject1:help").buildAndFail()
+            result.output shouldContain "Invalid XML property name (:subproject1: invalid key)"
         }
     }
 

@@ -9,7 +9,10 @@ import org.gradle.api.problems.Severity
 import org.gradle.util.GradleVersion
 import javax.inject.Inject
 
-internal abstract class MetadataProblemCollector @Inject constructor(private val problems: Problems) {
+internal abstract class MetadataProblemCollector @Inject constructor(
+    private val scope: String,
+    private val problems: Problems
+) {
     private val reporter = problems.reporter
     private val supportsProblemGroups = GradleVersion.current().baseVersion >= GradleVersion.version("9.9.0")
     private val errors = mutableMapOf<String, Problem>()
@@ -29,7 +32,7 @@ internal abstract class MetadataProblemCollector @Inject constructor(private val
     }
 
     fun add(field: String, title: String, solution: String, severity: Severity = Severity.WARNING) {
-        val label = "$title ($field)"
+        val label = "$title ($scope: $field)"
         val problem = createProblem(title, label, solution, severity)
         if (severity == Severity.ERROR) errors[label] = problem else warnings += problem
     }
