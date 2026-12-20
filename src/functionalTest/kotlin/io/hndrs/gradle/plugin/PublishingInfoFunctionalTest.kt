@@ -9,6 +9,38 @@ import io.kotest.matchers.string.shouldNotContain
 import org.w3c.dom.Document
 
 internal class PublishingInfoFunctionalTest : StringSpec({
+    "shortcut blocks customize a single entry and preserve the other supplied fields" {
+        withProject {
+            importProject("""
+                license("MIT") {
+                    distribution = "repo"
+                    url = "https://example.org/license"
+                }
+                developer("Alex", id = "alex") {
+                    roles.add("maintainer")
+                    organization = "Example"
+                }
+                contributor("Pat") { url = "https://example.org/pat" }
+            """)
+            pomRunner("--offline").build()
+            assertSoftly(pom("library")) {
+                value("count(licenses/license)") shouldBe "1"
+                value("licenses/license/name") shouldBe "MIT License"
+                value("licenses/license/url") shouldBe "https://example.org/license"
+                value("licenses/license/distribution") shouldBe "repo"
+                value("count(developers/developer)") shouldBe "1"
+                value("developers/developer/name") shouldBe "Alex"
+                value("developers/developer/id") shouldBe "alex"
+                value("developers/developer/roles/role") shouldBe "maintainer"
+                value("developers/developer/organization") shouldBe "Example"
+                value("count(contributors/contributor)") shouldBe "1"
+                value("contributors/contributor/name") shouldBe "Pat"
+                value("contributors/contributor/url") shouldBe "https://example.org/pat"
+            }
+            pomRunner("--offline").build().output shouldContain "Reusing configuration cache"
+        }
+    }
+
     "repository and people shortcuts generate POM defaults with project overrides" {
         withProject {
             importProject(

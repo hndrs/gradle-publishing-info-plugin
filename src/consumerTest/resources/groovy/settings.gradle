@@ -22,9 +22,9 @@ rootProject.name = 'groovy-library'
 
 publishingInfo {
     bitbucket('example/library')
-    license('Apache-2.0')
-    developer('Alex', 'alex@example.org')
-    contributor('Pat', 'pat@example.org')
+    license('Apache-2.0') { distribution = 'repo' }
+    developer('Alex', 'alex@example.org') { roles.add('maintainer') }
+    contributor('Pat') { email = 'pat@example.org' }
     name = 'Shared name'
     organization { name = 'Example' }
 }

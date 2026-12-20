@@ -40,12 +40,25 @@ win in either order. Configure issue tracking and CI separately.
 
 `license("Apache-2.0")` adds the official name and SPDX URL offline. Use one
 active ID per call from the bundled [SPDX License List 3.29.0](https://github.com/spdx/license-list-data/blob/v3.29.0/json/licenses.json).
-For custom licenses or other URLs, use a `license { }` block.
+For a custom license, use a `license { }` block.
 
 Both `developer("Alex Smith")` and `contributor("Sam Lee")` accept an optional
 email as the second argument. Developers also accept an optional ID, which
 you can supply on its own in Kotlin with `developer("Alex Smith", id = "alex")`.
-Shortcuts and full blocks can be combined in the same `publishingInfo` block.
+
+Add a block to a shortcut to customize the same entry. The block runs after
+the shortcut sets its fields, so you can also override them.
+
+```kotlin
+publishingInfo {
+    license("MIT") { distribution = "repo" }
+    developer("Alex Smith", id = "alex") {
+        roles.add("maintainer")
+        organization = "Example"
+    }
+    contributor("Sam Lee") { url = "https://example.org/sam" }
+}
+```
 
 ### Detailed configuration
 

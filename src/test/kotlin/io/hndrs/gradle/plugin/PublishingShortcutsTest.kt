@@ -81,6 +81,19 @@ internal class PublishingShortcutsTest : StringSpec({
         }
     }
 
+    "a developer block can use the shortcut fields to fill in an omitted ID" {
+        val info = publishingInfo()
+        info.developer("Alex", "alex@example.org") {
+            id.set(email.get().substringBefore('@'))
+        }
+
+        assertSoftly(info.developers.get().single()) {
+            id.get() shouldBe "alex"
+            name.get() shouldBe "Alex"
+            email.get() shouldBe "alex@example.org"
+        }
+    }
+
     "people shortcuts support optional email and mix with full blocks" {
         val info = publishingInfo()
         info.developer("Lee")
