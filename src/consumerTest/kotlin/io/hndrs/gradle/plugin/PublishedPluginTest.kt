@@ -40,6 +40,42 @@ internal class PublishedPluginTest : StringSpec({
         }
     }
 
+    "publishes distinct plugin markers that resolve the implementation offline" {
+        withConsumer("plugin") { runner ->
+            runner.build()
+            val implementation = resolve("org/example/example-plugins/1.0.0/example-plugins-1.0.0.pom").readPom()
+            assertSoftly(implementation) {
+                value("name") shouldBe "Example plugins"
+                value("description") shouldBe "Shared implementation"
+                checkPluginMetadata()
+            }
+
+            for (plugin in listOf("first", "second")) {
+                val id = "org.example.$plugin"
+                val artifact = "$id.gradle.plugin"
+                val marker = resolve("org/example/$plugin/$artifact/1.0.0/$artifact-1.0.0.pom").readPom()
+                val title = plugin.replaceFirstChar { it.uppercase() }
+                assertSoftly(marker) {
+                    value("groupId") shouldBe id
+                    value("artifactId") shouldBe artifact
+                    value("version") shouldBe "1.0.0"
+                    value("packaging") shouldBe "pom"
+                    value("name") shouldBe "$title plugin"
+                    value("description") shouldBe "$title marker"
+                    value("count(dependencies/dependency)") shouldBe "1"
+                    value("dependencies/dependency/groupId") shouldBe "org.example"
+                    value("dependencies/dependency/artifactId") shouldBe "example-plugins"
+                    value("dependencies/dependency/version") shouldBe "1.0.0"
+                    checkPluginMetadata()
+                }
+            }
+
+            runner.withProjectDir(resolveSibling("consumer"))
+                .withArguments("fromFirstPlugin", "fromSecondPlugin", "--offline", "--stacktrace")
+                .build()
+        }
+    }
+
     "publishes Groovy DSL metadata with publication overrides" {
         withConsumer("groovy") { runner ->
             runner.build()
@@ -67,6 +103,15 @@ internal class PublishedPluginTest : StringSpec({
         }
     }
 })
+
+private fun Document.checkPluginMetadata() {
+    value("url") shouldBe "https://github.com/example/plugins"
+    value("organization/name") shouldBe "Example team"
+    value("count(licenses/license)") shouldBe "1"
+    value("licenses/license/name") shouldBe "MIT License"
+    value("count(developers/developer)") shouldBe "1"
+    value("developers/developer/name") shouldBe "Alex"
+}
 
 private fun withConsumer(fixture: String, verify: File.(GradleRunner) -> Unit) {
     val directory = createTempDirectory("published-plugin-").toFile()
