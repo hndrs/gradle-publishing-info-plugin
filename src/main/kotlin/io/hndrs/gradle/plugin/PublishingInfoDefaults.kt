@@ -22,9 +22,10 @@ internal fun PublishingInfoExtension.inheritSections(shared: PublishingInfoExten
         url.convention(it.url)
     }
     scm.inherit(shared.scm) {
-        connection.convention(it.connection)
-        developerConnection.convention(it.developerConnection)
-        url.convention(it.url)
+        // Keep project repository shortcuts ahead of settings defaults.
+        if (!connection.isPresent) connection.convention(it.connection)
+        if (!developerConnection.isPresent) developerConnection.convention(it.developerConnection)
+        if (!url.isPresent) url.convention(it.url)
         tag.convention(it.tag)
     }
     issueManagement.inherit(shared.issueManagement) {

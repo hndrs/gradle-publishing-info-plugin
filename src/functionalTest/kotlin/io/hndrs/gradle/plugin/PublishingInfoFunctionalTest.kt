@@ -9,6 +9,39 @@ import io.kotest.matchers.string.shouldNotContain
 import org.w3c.dom.Document
 
 internal class PublishingInfoFunctionalTest : StringSpec({
+    "repository and people shortcuts generate POM defaults with project overrides" {
+        withProject {
+            importProject(
+                shared = """
+                    github("example/library")
+                    license("MIT")
+                    developer("Alex", "alex@example.org", id = "alex")
+                    contributor("Pat")
+                    scm { tag = "v1" }
+                """,
+                local = """
+                    url = "https://example.org"
+                    gitlab("example/team/module")
+                """
+            )
+            pomRunner("--offline").build()
+            assertSoftly(pom("library")) {
+                value("url") shouldBe "https://example.org"
+                value("scm/url") shouldBe "https://gitlab.com/example/team/module"
+                value("scm/connection") shouldBe "scm:git:https://gitlab.com/example/team/module.git"
+                value("scm/developerConnection") shouldBe "scm:git:ssh://git@gitlab.com/example/team/module.git"
+                value("scm/tag") shouldBe "v1"
+                value("licenses/license/name") shouldBe "MIT License"
+                value("licenses/license/url") shouldBe "https://spdx.org/licenses/MIT.html"
+                value("developers/developer/name") shouldBe "Alex"
+                value("developers/developer/email") shouldBe "alex@example.org"
+                value("developers/developer/id") shouldBe "alex"
+                value("contributors/contributor/name") shouldBe "Pat"
+            }
+            pomRunner("--offline").build().output shouldContain "Reusing configuration cache"
+        }
+    }
+
     "a standalone project applies its metadata to every Maven publication" {
         withProject {
             resolve("settings.gradle.kts").writeText(
