@@ -1,8 +1,12 @@
 package io.hndrs.gradle.plugin.validation
 
 import io.hndrs.gradle.plugin.PublishingInfoExtension
+import org.gradle.api.problems.Severity
 
 internal fun PublishingInfoExtension.validate(findings: MetadataProblemCollector) {
+    for (error in shortcutErrors) {
+        findings.add(error.field, error.title, error.solution, Severity.ERROR)
+    }
     with(MetadataValidator(findings)) {
         checkYear(inceptionYear.orNull)
         checkProperties(properties.keySet().get())

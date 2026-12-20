@@ -5,6 +5,7 @@ import io.kotest.assertions.assertSoftly
 import io.kotest.core.spec.style.StringSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.string.shouldContainOnlyOnce
 import io.kotest.matchers.string.shouldNotContain
 import java.io.File
 import java.net.InetSocketAddress
@@ -21,6 +22,19 @@ internal class HttpImportFunctionalTest : StringSpec({
             pomRunner().build()
             pom("library").value("name") shouldBe "Remote"
             server.requests.get() shouldBe 1
+        }
+    }
+
+    "deferred imports and DSL warnings appear once each" {
+        withHttpImport { server ->
+            server.body = """{"contributors":[{}],"mailingLists":[{}]}"""
+            resolve("settings.gradle.kts").appendText("\npublishingInfo { inceptionYear = \"bad\" }")
+            pomRunner().build()
+            assertSoftly(resolve("build/reports/problems/problems-report.html").readText()) {
+                this shouldContainOnlyOnce "Invalid inception year (settings: inceptionYear)"
+                this shouldContainOnlyOnce "Empty contributor (settings: contributor)"
+                this shouldContainOnlyOnce "Empty mailing list (settings: mailingList)"
+            }
         }
     }
 

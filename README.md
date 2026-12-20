@@ -239,9 +239,13 @@ publishing {
 
 The plugin validates the settings and project DSL during configuration.
 Deferred imports are validated when resolved. Malformed URLs, inception
-years other than four digits, and empty `license` or `developer` blocks produce
+years other than four digits, and empty license, developer, contributor or mailing list entries produce
 warnings in the [Gradle Problems report](https://docs.gradle.org/current/userguide/reporting_problems.html).
 The plugin checks URL syntax locally and leaves your metadata unchanged.
+
+Invalid repository paths and unknown or deprecated SPDX IDs fail validation.
+Gradle reports these alongside other errors in the same settings or project block.
+Use `license { }` to describe a custom license.
 
 Custom property keys become XML element names. Invalid keys such as `bad key`
 or `1st` fail validation, even for non-publishing tasks when declared directly

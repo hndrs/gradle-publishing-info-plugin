@@ -25,6 +25,8 @@ internal class DiagnosticsFunctionalTest : StringSpec({
                     contributor { organizationUrl = "relative-organization" }
                     license {}
                     developer {}
+                    contributor {}
+                    mailingList {}
                 }
                 """.trimIndent()
             )
@@ -52,7 +54,9 @@ internal class DiagnosticsFunctionalTest : StringSpec({
                     "Invalid URL (settings: otherArchives)",
                     "Invalid URL (settings: organizationUrl)",
                     "Empty license (settings: license)",
-                    "Empty developer (settings: developer)"
+                    "Empty developer (settings: developer)",
+                    "Empty contributor (settings: contributor)",
+                    "Empty mailing list (settings: mailingList)"
                 )) {
                     this shouldContainOnlyOnce label
                 }
@@ -60,6 +64,33 @@ internal class DiagnosticsFunctionalTest : StringSpec({
                 this shouldContain "Use a four-digit year such as 2021."
             }
             pom("sample").value("inceptionYear") shouldBe "yesterday"
+        }
+    }
+
+    "invalid shortcuts, imports and property keys are reported together without exposing arguments" {
+        withProject {
+            importProject(
+                """
+                github("https://example.org/private?token=SECRET")
+                license("SECRET") { error("Invalid licenses must skip configuration") }
+                fromJson(file("missing.json"))
+                properties.put("bad key", "value")
+                inceptionYear = "invalid"
+                """.trimIndent()
+            )
+            assertSoftly(runner("help").buildAndFail().output) {
+                this shouldContain "Invalid repository path (settings: github)"
+                this shouldContain "Invalid SPDX license ID (settings: license)"
+                this shouldContain "Cannot read metadata file"
+                this shouldContain "Invalid XML property name (settings: bad key)"
+                this shouldNotContain "SECRET"
+            }
+            assertSoftly(resolve("build/reports/problems/problems-report.html").readText()) {
+                this shouldContain "owner/project"
+                this shouldContain "license { }"
+                this shouldNotContain "Invalid inception year"
+                this shouldNotContain "SECRET"
+            }
         }
     }
 
@@ -151,12 +182,16 @@ internal class DiagnosticsFunctionalTest : StringSpec({
                 """
                 plugins { `maven-publish` }
                 publishingInfo {
+                    gitlab("team")
                     properties.put("invalid key", "value")
                 }
                 """.trimIndent()
             )
             val result = runner(":subproject1:help").buildAndFail()
-            result.output shouldContain "Invalid XML property name (:subproject1: invalid key)"
+            assertSoftly(result.output) {
+                this shouldContain "Invalid XML property name (:subproject1: invalid key)"
+                this shouldContain "Invalid repository path (:subproject1: gitlab)"
+            }
         }
     }
 })
