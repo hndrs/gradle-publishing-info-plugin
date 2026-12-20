@@ -60,6 +60,9 @@ internal class PublishingInfoValidationTest : StringSpec({
         info.license { name.set("MIT") }
         info.developer { id.set("dev") }
         info.developer { roles.add("maintainer") }
+        info.contributor { roles.add("reviewer") }
+        info.contributor { properties.put("team", "Tools") }
+        info.mailingList { otherArchives.add("https://example.org/archive") }
         info.developer { properties.put("team", "Tools") }
         info.scm { connection.set("scm:git:git@example.org:repo.git") }
         info.reportedWarnings().shouldBeEmpty()
@@ -103,9 +106,11 @@ internal class PublishingInfoValidationTest : StringSpec({
             inceptionYear.set("21")
             license { name.set(" ") }
             developer {}
+            contributor(" ")
+            mailingList {}
         }
         assertSoftly(info) {
-            reportedWarnings().size shouldBe 3
+            reportedWarnings().size shouldBe 5
             inceptionYear.get() shouldBe "21"
         }
     }

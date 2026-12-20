@@ -1,7 +1,9 @@
 package io.hndrs.gradle.plugin
 
-import org.gradle.api.InvalidUserDataException
 import java.util.Properties
+
+/** Store only safe diagnostics until the settings or project scope is known. */
+internal data class ShortcutError(val field: String, val title: String, val solution: String)
 
 private val pathSegment = Regex("[A-Za-z0-9._-]+")
 
@@ -10,7 +12,11 @@ internal fun PublishingInfoExtension.repository(host: String, path: String, subg
     val parts = path.split('/')
     val validSize = if (subgroups) parts.size >= 2 else parts.size == 2
     if (!validSize || path.endsWith(".git") || parts.any { it == "." || it == ".." || !pathSegment.matches(it) }) {
-        throw InvalidUserDataException("Expected a $host repository path like 'owner/project' without a URL or .git suffix.")
+        shortcutErrors += ShortcutError(
+            host.substringBefore('.'), "Invalid repository path",
+            "Use a $host path like 'owner/project' without a URL or .git suffix."
+        )
+        return
     }
 
     val homepage = "https://$host/$path"
@@ -27,7 +33,4 @@ private val spdxLicenses by lazy {
     Properties().apply { resource.openStream().bufferedReader().use { load(it) } }
 }
 
-internal fun spdxLicenseName(id: String): String = spdxLicenses.getProperty(id)
-    ?: throw InvalidUserDataException(
-        "Expected an active SPDX license ID such as 'MIT' or 'Apache-2.0'. Use license { } for custom licenses."
-    )
+internal fun spdxLicenseName(id: String): String? = spdxLicenses.getProperty(id)

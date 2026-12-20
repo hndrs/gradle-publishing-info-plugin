@@ -1,12 +1,14 @@
 package io.hndrs.gradle.plugin
 
+import io.hndrs.gradle.plugin.validation.MetadataProblemCollector
+import io.hndrs.gradle.plugin.validation.validate
 import io.kotest.assertions.assertSoftly
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.StringSpec
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
-import org.gradle.api.InvalidUserDataException
+import org.gradle.api.GradleException
 import org.gradle.testfixtures.ProjectBuilder
 
 internal class PublishingShortcutsTest : StringSpec({
@@ -54,13 +56,19 @@ internal class PublishingShortcutsTest : StringSpec({
         }
     }
 
+    fun validationFailure(configure: PublishingInfoExtension.() -> Unit): String {
+        val objects = ProjectBuilder.builder().build().objects
+        val info = objects.newInstance(PublishingInfoExtension::class.java).apply(configure)
+        val collector = objects.newInstance(MetadataProblemCollector::class.java, "settings")
+        return shouldThrow<GradleException> { info.validate(collector) }.message.orEmpty()
+    }
+
     "rejects URLs, invalid segments and clone paths" {
-        val info = publishingInfo()
         for (path in listOf("team", "team/", "team//lib", "team/../lib", "team/.", "a/b.git", "a/b?c", "https://a/b")) {
-            shouldThrow<InvalidUserDataException> { info.gitlab(path) }
+            validationFailure { gitlab(path) } shouldContain "Invalid repository path (settings: gitlab)"
         }
-        shouldThrow<InvalidUserDataException> { info.github("team/subgroup/project") }
-        shouldThrow<InvalidUserDataException> { info.bitbucket("team/subgroup/project") }
+        validationFailure { github("team/subgroup/project") } shouldContain "Invalid repository path (settings: github)"
+        validationFailure { bitbucket("team/subgroup/project") } shouldContain "Invalid repository path (settings: bitbucket)"
     }
 
     "SPDX and custom licenses can be combined in declaration order" {
@@ -74,10 +82,9 @@ internal class PublishingShortcutsTest : StringSpec({
         }
     }
 
-    "unknown or deprecated IDs and compound expressions point to the custom block" {
-        val info = publishingInfo()
+    "rejects unknown or deprecated IDs and compound expressions" {
         for (id in listOf("unknown", "GPL-2.0", "MIT OR Apache-2.0")) {
-            shouldThrow<InvalidUserDataException> { info.license(id) }.message shouldContain "license { }"
+            validationFailure { license(id) } shouldContain "Invalid SPDX license ID (settings: license)"
         }
     }
 

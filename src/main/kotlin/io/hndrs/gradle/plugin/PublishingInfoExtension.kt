@@ -37,6 +37,7 @@ abstract class PublishingInfoExtension @Inject constructor(private val objects: 
     abstract val properties: MapProperty<String, String>
 
     internal val imports = mutableListOf<MetadataSource>()
+    internal val shortcutErrors = mutableSetOf<ShortcutError>()
 
     /** Import JSON defaults from a local file. Explicit DSL values always win. */
     fun fromJson(file: File) = fromJson(file.toURI())
@@ -96,10 +97,20 @@ abstract class PublishingInfoExtension @Inject constructor(private val objects: 
 
     /** Append a license using a single active SPDX identifier from the bundled list. */
     @JvmOverloads
-    fun license(spdxId: String, configure: Action<MavenPomLicense> = Action {}) = license {
-        name.set(spdxLicenseName(spdxId))
-        url.set("https://spdx.org/licenses/$spdxId.html")
-        configure.execute(this)
+    fun license(spdxId: String, configure: Action<MavenPomLicense> = Action {}) {
+        val licenseName = spdxLicenseName(spdxId)
+        if (licenseName == null) {
+            shortcutErrors += ShortcutError(
+                "license", "Invalid SPDX license ID",
+                "Use an active SPDX license ID such as 'MIT' or 'Apache-2.0', or license { } for custom licenses."
+            )
+            return
+        }
+        license {
+            name.set(licenseName)
+            url.set("https://spdx.org/licenses/$spdxId.html")
+            configure.execute(this)
+        }
     }
 
     fun license(action: Action<MavenPomLicense>) {
