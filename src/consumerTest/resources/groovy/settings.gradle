@@ -26,5 +26,5 @@ publishingInfo {
     developer('Alex', 'alex@example.org') { roles.add('maintainer') }
     contributor('Pat') { email = 'pat@example.org' }
     name = 'Shared name'
-    organization { name = 'Example' }
+    organization('Example') { url = 'https://example.org' }
 }

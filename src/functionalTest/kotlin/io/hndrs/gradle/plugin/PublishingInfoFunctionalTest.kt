@@ -46,6 +46,7 @@ internal class PublishingInfoFunctionalTest : StringSpec({
             importProject(
                 shared = """
                     github("example/library")
+                    organization("Example", "https://example.org/company")
                     license("MIT")
                     developer("Alex", "alex@example.org", id = "alex")
                     contributor("Pat")
@@ -54,11 +55,15 @@ internal class PublishingInfoFunctionalTest : StringSpec({
                 local = """
                     url = "https://example.org"
                     gitlab("example/team/module")
+                    organization("Module team")
                 """
             )
             pomRunner("--offline").build()
             assertSoftly(pom("library")) {
                 value("url") shouldBe "https://example.org"
+                value("count(organization)") shouldBe "1"
+                value("organization/name") shouldBe "Module team"
+                value("organization/url") shouldBe "https://example.org/company"
                 value("scm/url") shouldBe "https://gitlab.com/example/team/module"
                 value("scm/connection") shouldBe "scm:git:https://gitlab.com/example/team/module.git"
                 value("scm/developerConnection") shouldBe "scm:git:ssh://git@gitlab.com/example/team/module.git"

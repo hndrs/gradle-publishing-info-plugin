@@ -65,6 +65,17 @@ abstract class PublishingInfoExtension @Inject constructor(private val objects: 
     /** Default the homepage and Git SCM fields from a Bitbucket Cloud workspace/repository path. */
     fun bitbucket(path: String) = repository("bitbucket.org", path)
 
+    /** Set the organization name and keep any existing or inherited URL when [url] is omitted. */
+    @JvmOverloads
+    fun organization(name: String, url: String? = null) = organization(name, url) {}
+
+    @JvmOverloads
+    fun organization(name: String, url: String? = null, configure: Action<MavenPomOrganization>) = organization {
+        this.name.set(name)
+        if (url != null) this.url.set(url)
+        configure.execute(this)
+    }
+
     fun organization(action: Action<MavenPomOrganization>) = organization.configure(action)
 
     fun scm(action: Action<MavenPomScm>) = scm.configure(action)

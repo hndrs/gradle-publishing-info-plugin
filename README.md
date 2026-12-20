@@ -20,6 +20,7 @@ plugins {
 
 publishingInfo {
     github("example/library")
+    organization("Example", "https://example.org")
     license("MIT")
     developer("Alex Smith", "alex@example.org", id = "alex")
     contributor("Sam Lee")
@@ -41,6 +42,10 @@ win in either order. Configure issue tracking and CI separately.
 `license("Apache-2.0")` adds the official name and SPDX URL offline. Use one
 active ID per call from the bundled [SPDX License List 3.29.0](https://github.com/spdx/license-list-data/blob/v3.29.0/json/licenses.json).
 For a custom license, use a `license { }` block.
+
+Use `organization("Example", "https://example.org")` to set both fields.
+A project can use `organization("Module team")` to change the name while
+keeping the shared URL.
 
 Both `developer("Alex Smith")` and `contributor("Sam Lee")` accept an optional
 email as the second argument. Developers also accept an optional ID, which

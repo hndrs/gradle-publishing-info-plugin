@@ -49,6 +49,7 @@ internal class PublishedPluginTest : StringSpec({
                 value("contributors/contributor/name") shouldBe "Pat"
                 value("contributors/contributor/email") shouldBe "pat@example.org"
                 value("organization/name") shouldBe "Example"
+                value("organization/url") shouldBe "https://example.org"
             }
         }
     }
