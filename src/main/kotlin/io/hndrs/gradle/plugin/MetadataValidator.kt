@@ -46,7 +46,7 @@ internal class MetadataValidator {
         }
     }
 
-    fun checkUrl(value: String?, field: String = "url") {
+    fun checkUrl(value: String?, field: String) {
         if (value == null) return
         val uri = try {
             URI(value)
@@ -73,7 +73,7 @@ internal class MetadataValidator {
         if (fields.all { it.orNull.isNullOrBlank() }) {
             problems += MetadataProblem("license", "Empty license", "Add license details or remove the empty block.")
         }
-        checkUrl(license.url.orNull)
+        checkUrl(license.url.orNull, "url")
     }
 
     fun checkDeveloper(developer: MavenPomDeveloper) {
@@ -83,13 +83,13 @@ internal class MetadataValidator {
             problems += MetadataProblem("developer", "Empty developer", "Add developer details or remove the empty block.")
         }
         checkProperties(keys)
-        checkUrl(developer.url.orNull)
+        checkUrl(developer.url.orNull, "url")
         checkUrl(developer.organizationUrl.orNull, "organizationUrl")
     }
 
     fun checkContributor(contributor: MavenPomContributor) {
         checkProperties(contributor.properties.keySet().get())
-        checkUrl(contributor.url.orNull)
+        checkUrl(contributor.url.orNull, "url")
         checkUrl(contributor.organizationUrl.orNull, "organizationUrl")
     }
 }
