@@ -23,6 +23,7 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   for SPDX licenses, organizations, developers and contributors.
 - [Import JSON or YAML](docs/imports.md) from local files or remote URLs with
   optional authentication, caching and offline access.
+- Run `./gradlew publishingInfo` to inspect the effective metadata of each Maven publication.
 - Inspect validation findings in the Gradle Problems report and view publication
   configuration with `--info` or shared metadata with `--debug`.
 

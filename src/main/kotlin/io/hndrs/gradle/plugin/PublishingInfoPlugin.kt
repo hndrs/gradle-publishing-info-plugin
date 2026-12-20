@@ -101,6 +101,7 @@ internal fun Project.configurePublishingInfo(shared: PublishingInfoExtension) {
     val projectDescription = providers.provider { description }
     pluginManager.withPlugin("maven-publish") {
         val overrides = extensions.create("publishingInfo", PublishingInfoExtension::class.java)
+        registerPublishingInfoTask(mavenPublications, shared, overrides)
         mavenPublications.configureEach {
             pom.name.inherit(overrides.name.orElse(shared.name).orElse(projectName))
             pom.description.inherit(overrides.description.orElse(shared.description).orElse(projectDescription))

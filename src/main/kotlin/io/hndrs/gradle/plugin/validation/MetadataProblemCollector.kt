@@ -21,14 +21,17 @@ internal abstract class MetadataProblemCollector @Inject constructor(
     /**
      * Reports warnings only when validation found no errors.
      *
+     * @return true when warnings were reported.
      * @throws GradleException if validation failed, with one message per distinct error label.
      */
-    fun report() {
+    fun report(): Boolean {
         if (errors.isNotEmpty()) {
             val failure = GradleException(errors.keys.joinToString("\n"))
             throw reporter.throwing(failure, errors.values)
         }
-        if (warnings.isNotEmpty()) reporter.report(warnings)
+        if (warnings.isEmpty()) return false
+        reporter.report(warnings)
+        return true
     }
 
     fun add(field: String, title: String, solution: String, severity: Severity = Severity.WARNING) {
