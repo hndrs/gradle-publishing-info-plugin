@@ -86,7 +86,9 @@ publishingInfo {
 }
 ```
 
-Use UTF-8, quote string values including years, and omit missing fields.
+Use UTF-8 and quote string values, including years. A field set to `null` behaves
+like an omitted field and preserves inherited values. List entries and custom
+property values cannot be `null`.
 Later imports override earlier ones. Explicit DSL values win within the same
 block regardless of order. Lists replace entire lists, including `[]` to clear one.
 Project imports override settings.

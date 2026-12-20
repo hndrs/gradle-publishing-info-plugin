@@ -136,6 +136,7 @@ internal class PublishingInfoFunctionalTest : StringSpec({
                 """
                 {
                   "description":"second", "licenses":[{"name":"MIT"}],
+                  "organization":{"url":null}, "properties":null, "scm":null,
                   "developers":[{"id":"alice","roles":["maintainer"],"properties":{"team":"build"}}],
                   "mailingLists":[{"name":"Announcements"}]
                 }
@@ -144,7 +145,8 @@ internal class PublishingInfoFunctionalTest : StringSpec({
             resolve("project.json").writeText(
                 """
                 {
-                  "organization":{"name":"Project"}, "properties":{"module":"core"},
+                  "description":null, "licenses":null, "organization":{"name":"Project","url":null},
+                  "properties":{"module":"core"},
                   "contributors":[{"name":"replaced"}], "scm":{"url":"https://example.org/git"}
                 }
                 """.trimIndent()
@@ -172,9 +174,9 @@ internal class PublishingInfoFunctionalTest : StringSpec({
                 value("ciManagement/system") shouldBe "CI"
             }
             runner(task).build().output shouldContain "Reusing configuration cache"
-            company.writeText("""{"description":"changed"}""")
+            company.writeText("""{"description":null}""")
             runner(task).build()
-            pom("library").value("description") shouldBe "changed"
+            pom("library").value("description") shouldBe "first"
         }
     }
 
