@@ -11,9 +11,106 @@ import java.net.InetSocketAddress
 import java.util.concurrent.atomic.AtomicInteger
 
 internal class HttpImportFunctionalTest : StringSpec({
+    "unrelated tasks never download metadata, even on a cold offline build" {
+        withHttpImport { server ->
+            runner("help", "--offline").build()
+            runner("tasks", "--all", "--offline").build()
+            runner("help").build()
+            runner("help").build().output shouldContain "Reusing configuration cache"
+            server.requests.get() shouldBe 0
+            pomRunner().build()
+            pom("library").value("name") shouldBe "Remote"
+            server.requests.get() shouldBe 1
+        }
+    }
+
+    "shared remote metadata reaches late plugin markers and preserves explicitly empty lists" {
+        withHttpImport { server ->
+            server.body = """
+                {
+                    "name":"Remote", "licenses":[{"name":"MIT"}], "developers":[{"name":"Alex"}],
+                    "contributors":[{"name":"Ignored"}], "mailingLists":[{"name":"Announcements"}]
+                }
+            """.trimIndent()
+            resolve("settings.gradle.kts").appendText(
+                "\ninclude(\"plugin\")\npublishingInfo { contributors.empty() }"
+            )
+            resolve("build.gradle.kts").writeText("")
+            resolve("plugin").mkdir()
+            resolve("plugin/build.gradle.kts").writeText(
+                """
+                plugins { `java-gradle-plugin`; `maven-publish` }
+                gradlePlugin {
+                    plugins.create("sample") {
+                        id = "org.example.sample"
+                        displayName = "Sample plugin"
+                        implementationClass = "org.example.SamplePlugin"
+                    }
+                }
+                """.trimIndent()
+            )
+            runner("assemble", "--offline").build()
+            server.requests.get() shouldBe 0
+            val tasks = arrayOf(
+                ":plugin:generatePomFileForPluginMavenPublication",
+                ":plugin:generatePomFileForSamplePluginMarkerMavenPublication"
+            )
+            runner(*tasks).build()
+            runner(*tasks).build().output shouldContain "Reusing configuration cache"
+            server.requests.get() shouldBe 1
+            val module = resolve("plugin")
+            module.pom("pluginMaven").value("name") shouldBe "Remote"
+            assertSoftly(module.pom("samplePluginMarkerMaven")) {
+                value("name") shouldBe "Sample plugin"
+                value("licenses/license/name") shouldBe "MIT"
+                value("developers/developer/name") shouldBe "Alex"
+                value("count(contributors/contributor)") shouldBe "0"
+                value("mailingLists/mailingList/name") shouldBe "Announcements"
+            }
+        }
+    }
+
+    "a project import resolves once for multiple POMs and keeps mixed import precedence" {
+        withHttpImport { server ->
+            server.body = """{"name":"Remote","licenses":[{"name":"MIT"}],"properties":{"team":"Core"}}"""
+            resolve("first.json").writeText("""{"name":"Earlier","description":"Earlier"}""")
+            resolve("last.json").writeText("""{"description":"Later"}""")
+            importProject(
+                shared = """organization { name = "Shared" }""",
+                local = """
+                    fromJson(file("first.json"))
+                    fromJson(uri(providers.gradleProperty("metadataUrl").get())) {
+                        allowInsecureProtocol = true
+                        cacheFor = java.time.Duration.ZERO
+                    }
+                    fromJson(file("last.json"))
+                """
+            )
+            resolve("build.gradle.kts").appendText(
+                "\npublishing.publications.register<MavenPublication>(\"other\")"
+            )
+            runner("help").build()
+            server.requests.get() shouldBe 0
+            pomRunner("generatePomFileForOtherPublication").build()
+            server.requests.get() shouldBe 1
+            for (publication in listOf("library", "other")) {
+                assertSoftly(pom(publication)) {
+                    value("name") shouldBe "Remote"
+                    value("description") shouldBe "Later"
+                    value("organization/name") shouldBe "Shared"
+                    value("properties/team") shouldBe "Core"
+                    value("licenses/license/name") shouldBe "MIT"
+                }
+            }
+        }
+    }
+
     "offline imports fail without a cached copy and never contact the server" {
         withHttpImport { server ->
-            pomRunner("--offline").buildAndFail().output shouldContain "No cached metadata available offline"
+            assertSoftly(pomRunner("--offline").buildAndFail().output) {
+                this shouldContain "No cached metadata available offline"
+                this shouldNotContain "Configuration cache problems found"
+            }
             server.requests.get() shouldBe 0
         }
     }
