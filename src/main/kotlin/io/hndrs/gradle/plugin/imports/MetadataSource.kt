@@ -19,9 +19,6 @@ class RemoteMetadata {
     /** How long a cached response may be reused online. */
     var cacheFor: Duration = Duration.ofHours(24)
 
-    /** Expected hexadecimal SHA-256 digest of the original bytes, including whitespace. */
-    var sha256: String? = null
-
     /** Gradle property prefix for HTTP Basic authentication, e.g. companyUsername and companyPassword. */
     var credentials: String? = null
 }

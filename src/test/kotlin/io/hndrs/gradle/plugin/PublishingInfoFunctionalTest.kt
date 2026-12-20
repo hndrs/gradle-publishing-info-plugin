@@ -12,20 +12,17 @@ import org.gradle.util.GradleVersion
 import org.w3c.dom.Document
 import java.io.File
 import java.net.InetSocketAddress
-import java.security.MessageDigest
-import java.util.HexFormat
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.io.path.createTempDirectory
 
 internal class PublishingInfoFunctionalTest : StringSpec({
-    "remote imports verify content and respect offline and refresh requests" {
+    "remote imports pick up changed metadata on refresh and reuse it offline" {
         withProject {
             val requests = AtomicInteger()
             val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
-            val body = """{"name":"Remote"}""".toByteArray()
-            val checksum = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(body))
             server.createContext("/metadata") { exchange ->
-                requests.incrementAndGet()
+                val name = if (requests.incrementAndGet() == 1) "Remote" else "Updated"
+                val body = """{"name":"$name"}""".toByteArray()
                 exchange.sendResponseHeaders(200, body.size.toLong())
                 exchange.responseBody.use { it.write(body) }
             }
@@ -40,7 +37,6 @@ internal class PublishingInfoFunctionalTest : StringSpec({
                 importProject("""
                     from(uri("$url")) {
                         allowInsecureProtocol = true
-                        sha256 = "$checksum"
                     }
                 """)
                 val task = "generatePomFileForLibraryPublication"
@@ -52,6 +48,9 @@ internal class PublishingInfoFunctionalTest : StringSpec({
                 runner(task, "--offline").build()
                 requests.get() shouldBe 1
                 runner(task, "--refresh-dependencies").build()
+                pom("library").value("name") shouldBe "Updated"
+                runner(task, "--offline").build()
+                pom("library").value("name") shouldBe "Updated"
                 requests.get() shouldBe 2
                 importProject("""
                     from(uri("$url")) {
@@ -70,14 +69,6 @@ internal class PublishingInfoFunctionalTest : StringSpec({
                 """)
                 runner(task).buildAndFail().output shouldContain "Metadata request returned HTTP 302"
                 requests.get() shouldBe 4
-                importProject("""
-                    from(uri("$url")) {
-                        allowInsecureProtocol = true
-                        sha256 = "${"0".repeat(64)}"
-                    }
-                """)
-                runner(task).buildAndFail().output shouldContain "Metadata SHA-256 mismatch"
-                runner(task, "--offline").buildAndFail().output shouldContain "No cached metadata available offline"
             } finally {
                 server.stop(0)
             }
@@ -87,7 +78,6 @@ internal class PublishingInfoFunctionalTest : StringSpec({
     "unsafe URLs fail before a request is sent" {
         withProject {
             importProject("""
-                from(uri("https://example.org/info.json")) { sha256 = "short" }
                 from(uri("https://example.org/info.json")) { cacheFor = java.time.Duration.ofHours(-1) }
                 from(uri("http://example.org/info.json"))
                 from(uri("https://user:SECRET@example.org/metadata"))
@@ -97,7 +87,6 @@ internal class PublishingInfoFunctionalTest : StringSpec({
                 }
             """)
             assertSoftly(runner("help").buildAndFail().output) {
-                this shouldContain "Expected a SHA-256 checksum"
                 this shouldContain "Expected a non-negative cache duration"
                 this shouldContain "Use HTTPS for remote metadata"
                 this shouldContain "Expected a metadata URL without credentials"

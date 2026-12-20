@@ -105,7 +105,6 @@ publishingInfo {
 
 Remote imports are cached in Gradle User Home for 24 hours by default.
 Use `--refresh-dependencies` to fetch again or `--offline` to use an existing copy.
-For reproducible builds, set `sha256` to the expected 64-digit hexadecimal digest.
 Keep credentials in user-level Gradle properties. Metadata itself is cached as
 plain text and may appear in published POMs.
 
