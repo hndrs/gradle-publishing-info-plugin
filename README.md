@@ -113,19 +113,10 @@ or validate overrides made directly in a publication.
 
 ### Logging
 
-Run `./gradlew publishToMavenLocal --info` to see which Maven publications the plugin
-configures. Look for lines prefixed with `[publishing-info]`. These messages appear
-during configuration and are skipped when Gradle reuses the configuration cache.
+- `--info` shows which Maven publications the plugin configures.
+- `--debug` also shows shared metadata values and list entries.
 
-With `--debug`, the plugin prints the shared settings before publication overrides.
-The summary shows missing fields as `<unset>` and lists licenses, developer IDs
-(or names), contributors, mailing lists and custom property keys. Generating the
-summary reads these settings during configuration, including provider-backed values.
-
-The summary omits email fields, SCM connection strings and custom property values.
-HTTP(S) URLs omit credentials, queries and fragments. Other URLs are redacted.
-Names, descriptions, URL paths and other free text may still contain sensitive
-information. Review debug logs before sharing them.
+Review debug logs before sharing them. They may contain sensitive information.
 
 ### Migrating from 3.x
 
