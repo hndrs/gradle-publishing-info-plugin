@@ -84,9 +84,11 @@ abstract class PublishingInfoExtension @Inject constructor(private val objects: 
     }
 
     /** Append a license using a single active SPDX identifier from the bundled list. */
-    fun license(spdxId: String) = license {
+    @JvmOverloads
+    fun license(spdxId: String, configure: Action<MavenPomLicense> = Action {}) = license {
         name.set(spdxLicenseName(spdxId))
         url.set("https://spdx.org/licenses/$spdxId.html")
+        configure.execute(this)
     }
 
     fun license(action: Action<MavenPomLicense>) {
@@ -94,10 +96,20 @@ abstract class PublishingInfoExtension @Inject constructor(private val objects: 
     }
 
     @JvmOverloads
-    fun developer(name: String, email: String? = null, id: String? = null) = developer {
+    fun developer(name: String, email: String? = null, id: String? = null) = developer(name, email, id) {}
+
+    /** Apply [configure] to the same developer after setting the supplied fields. */
+    @JvmOverloads
+    fun developer(
+        name: String,
+        email: String? = null,
+        id: String? = null,
+        configure: Action<MavenPomDeveloper>
+    ) = developer {
         this.name.set(name)
         this.email.set(email)
         this.id.set(id)
+        configure.execute(this)
     }
 
     fun developer(action: Action<MavenPomDeveloper>) {
@@ -105,9 +117,14 @@ abstract class PublishingInfoExtension @Inject constructor(private val objects: 
     }
 
     @JvmOverloads
-    fun contributor(name: String, email: String? = null) = contributor {
+    fun contributor(name: String, email: String? = null) = contributor(name, email) {}
+
+    /** Apply [configure] to the same contributor after setting the supplied fields. */
+    @JvmOverloads
+    fun contributor(name: String, email: String? = null, configure: Action<MavenPomContributor>) = contributor {
         this.name.set(name)
         this.email.set(email)
+        configure.execute(this)
     }
 
     fun contributor(action: Action<MavenPomContributor>) {
