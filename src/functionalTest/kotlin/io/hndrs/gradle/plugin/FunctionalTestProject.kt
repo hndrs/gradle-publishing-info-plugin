@@ -54,3 +54,15 @@ internal fun File.importProject(shared: String, local: String = "") {
         """.trimIndent()
     )
 }
+
+internal fun File.copySample() {
+    val sample = requireNotNull(PublishingInfoFunctionalTest::class.java.getResource("/sample"))
+    File(sample.toURI()).copyRecursively(this)
+    // TestKit injects the plugin instead of resolving the sample's included build.
+    val settings = resolve("settings.gradle.kts")
+    settings.writeText(
+        settings.readText()
+            .replace("""includeBuild("../")""", "")
+            .replace("plugins {", "plugins {\n    id(\"jacoco-testkit-coverage\")")
+    )
+}

@@ -30,7 +30,7 @@ jobs:
 
       - name: Test plugin behavior and published consumers
         if: matrix.gradle != 'wrapper'
-        run: ./gradlew test --tests '*FunctionalTest' consumerTest -PtestGradleVersion=${{ matrix.gradle }} --continue
+        run: ./gradlew functionalTest consumerTest -PtestGradleVersion=${{ matrix.gradle }} --continue
 
       - name: Build, test published consumers and generate coverage
         if: matrix.gradle == 'wrapper'

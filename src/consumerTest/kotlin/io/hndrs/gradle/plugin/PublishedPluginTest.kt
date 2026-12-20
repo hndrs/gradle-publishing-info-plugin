@@ -8,8 +8,6 @@ import org.gradle.testkit.runner.GradleRunner
 import org.w3c.dom.Document
 import java.io.File
 import java.util.jar.JarFile
-import javax.xml.parsers.DocumentBuilderFactory
-import javax.xml.xpath.XPathFactory
 import kotlin.io.path.createTempDirectory
 
 internal class PublishedPluginTest : StringSpec({
@@ -73,9 +71,7 @@ private fun File.publication(module: String): Document {
     JarFile("$base.jar").use { jar ->
         jar.getJarEntry("io/hndrs/gradle/sample/SampleClass.class")?.isDirectory shouldBe false
     }
-    return DocumentBuilderFactory.newDefaultInstance().apply {
-        setFeature("http://apache.org/xml/features/disallow-doctype-decl", true)
-    }.newDocumentBuilder().parse(File("$base.pom")).also {
+    return File("$base.pom").readPom().also {
         assertSoftly(it) {
             value("groupId") shouldBe "io.hndrs.gradle.sample"
             value("artifactId") shouldBe module
@@ -83,6 +79,3 @@ private fun File.publication(module: String): Document {
         }
     }
 }
-
-private fun Document.value(expression: String): String =
-    XPathFactory.newInstance().newXPath().evaluate(expression, documentElement)
