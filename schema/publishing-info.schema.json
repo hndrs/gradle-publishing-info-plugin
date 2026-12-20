@@ -1,0 +1,121 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Gradle Publishing Info",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": ["string", "null"] },
+    "name": { "type": ["string", "null"] },
+    "description": { "type": ["string", "null"] },
+    "url": { "type": ["string", "null"] },
+    "inceptionYear": { "type": ["string", "null"] },
+    "organization": { "$ref": "#/$defs/organization" },
+    "scm": { "$ref": "#/$defs/scm" },
+    "issueManagement": { "$ref": "#/$defs/management" },
+    "ciManagement": { "$ref": "#/$defs/management" },
+    "licenses": {
+      "type": ["array", "null"],
+      "items": { "$ref": "#/$defs/license" }
+    },
+    "developers": {
+      "type": ["array", "null"],
+      "items": { "$ref": "#/$defs/developer" }
+    },
+    "contributors": {
+      "type": ["array", "null"],
+      "items": { "$ref": "#/$defs/contributor" }
+    },
+    "mailingLists": {
+      "type": ["array", "null"],
+      "items": { "$ref": "#/$defs/mailingList" }
+    },
+    "properties": { "$ref": "#/$defs/properties" }
+  },
+  "$defs": {
+    "strings": {
+      "type": ["array", "null"],
+      "items": { "type": "string" }
+    },
+    "properties": {
+      "type": ["object", "null"],
+      "additionalProperties": { "type": "string" }
+    },
+    "organization": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": ["string", "null"] },
+        "url": { "type": ["string", "null"] }
+      }
+    },
+    "scm": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "properties": {
+        "connection": { "type": ["string", "null"] },
+        "developerConnection": { "type": ["string", "null"] },
+        "url": { "type": ["string", "null"] },
+        "tag": { "type": ["string", "null"] }
+      }
+    },
+    "management": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "properties": {
+        "system": { "type": ["string", "null"] },
+        "url": { "type": ["string", "null"] }
+      }
+    },
+    "license": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": ["string", "null"] },
+        "url": { "type": ["string", "null"] },
+        "distribution": { "type": ["string", "null"] },
+        "comments": { "type": ["string", "null"] }
+      }
+    },
+    "developer": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": ["string", "null"] },
+        "name": { "type": ["string", "null"] },
+        "email": { "type": ["string", "null"] },
+        "url": { "type": ["string", "null"] },
+        "organization": { "type": ["string", "null"] },
+        "organizationUrl": { "type": ["string", "null"] },
+        "timezone": { "type": ["string", "null"] },
+        "roles": { "$ref": "#/$defs/strings" },
+        "properties": { "$ref": "#/$defs/properties" }
+      }
+    },
+    "contributor": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": ["string", "null"] },
+        "email": { "type": ["string", "null"] },
+        "url": { "type": ["string", "null"] },
+        "organization": { "type": ["string", "null"] },
+        "organizationUrl": { "type": ["string", "null"] },
+        "timezone": { "type": ["string", "null"] },
+        "roles": { "$ref": "#/$defs/strings" },
+        "properties": { "$ref": "#/$defs/properties" }
+      }
+    },
+    "mailingList": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": ["string", "null"] },
+        "subscribe": { "type": ["string", "null"] },
+        "unsubscribe": { "type": ["string", "null"] },
+        "post": { "type": ["string", "null"] },
+        "archive": { "type": ["string", "null"] },
+        "otherArchives": { "$ref": "#/$defs/strings" }
+      }
+    }
+  }
+}

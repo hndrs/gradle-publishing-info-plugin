@@ -1,5 +1,6 @@
 package io.hndrs.gradle.plugin
 
+import io.hndrs.gradle.plugin.imports.loadImports
 import io.hndrs.gradle.plugin.validation.MetadataProblemCollector
 import io.hndrs.gradle.plugin.validation.validate
 import org.gradle.api.Plugin
@@ -24,7 +25,9 @@ class PublishingInfoPlugin @Inject constructor(private val settingsObjects: Obje
         val shared = settings.extensions.create("publishingInfo", PublishingInfoExtension::class.java)
         settings.gradle.settingsEvaluated {
             log.info("[publishing-info] Configuring shared Maven publishing metadata")
-            shared.validate(settingsObjects.newInstance(MetadataProblemCollector::class.java, "settings"))
+            val findings = settingsObjects.newInstance(MetadataProblemCollector::class.java, "settings")
+            shared.loadImports(settings.providers, settings.gradle, settingsObjects, findings)
+            shared.validate(findings)
             if (log.isDebugEnabled) {
                 log.debug("[publishing-info] {}", shared.metadataSummary())
             }
@@ -35,7 +38,9 @@ class PublishingInfoPlugin @Inject constructor(private val settingsObjects: Obje
         settings.gradle.lifecycle.afterProject {
             val overrides = extensions.findByType(PublishingInfoExtension::class.java) ?: return@afterProject
             val scope = if (path == ":") "root project '$name'" else path
-            overrides.validate(objects.newInstance(MetadataProblemCollector::class.java, scope))
+            val findings = objects.newInstance(MetadataProblemCollector::class.java, scope)
+            overrides.loadImports(providers, gradle, objects, findings)
+            overrides.validate(findings)
             configurePomSections(shared, overrides)
         }
     }

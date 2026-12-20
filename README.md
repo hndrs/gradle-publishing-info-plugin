@@ -65,11 +65,87 @@ Keep your existing publication setup. The plugin reacts to `maven-publish` in
 each project. It does not create publications, configure repositories or publish
 artifacts. Each included build has its own settings.
 
+### Importing JSON
+
+Use `from` in settings or in a project's `publishingInfo` block. Local files and
+remote URLs use the same [JSON schema](schema/publishing-info.schema.json).
+
+```kotlin
+publishingInfo {
+    from(file("publishing-info.json"))
+    name = "My library"
+}
+```
+
+```json
+{
+  "organization": { "name": "Example", "url": "https://example.org" },
+  "inceptionYear": "2021",
+  "licenses": [{ "name": "MIT" }],
+  "developers": [{ "id": "alex", "roles": ["maintainer"] }]
+}
+```
+
+Use UTF-8 and quote string values, including years. A field set to `null` behaves
+like an omitted field and preserves inherited values. List entries and custom
+property values cannot be `null`.
+See [Defaults and overrides](#defaults-and-overrides) for how imports combine with the DSL.
+
+```kotlin
+publishingInfo {
+    from(uri("https://example.org/publishing-info.json")) {
+        cacheFor = java.time.Duration.ofHours(12)
+        credentials(PasswordCredentials::class, "company") // Optional
+    }
+}
+```
+
+Remote imports are cached in Gradle User Home for 24 hours by default.
+Use `--refresh-dependencies` to fetch again or `--offline` to use an existing copy.
+For HTTP Basic authentication, set `companyUsername` and `companyPassword` in
+`~/.gradle/gradle.properties`. For a Bearer token or custom header, use
+`credentials(HttpHeaderCredentials::class, "company")` instead and set the following properties.
+
+```properties
+companyAuthHeaderName=Authorization
+companyAuthHeaderValue=Bearer YOUR_TOKEN
+```
+
+For an API key, set the header name to the one your service expects, such as
+`PRIVATE-TOKEN`, and the value to the key. Keep secrets out of the metadata itself.
+Metadata is cached as plain text and may appear in published POMs.
+
+Use a direct HTTPS URL without embedded credentials,
+query parameters or fragments. Redirects are rejected. Plain HTTP requires
+`allowInsecureProtocol = true` and cannot be used with credentials.
+
 ### Defaults and overrides
 
 Settings supply defaults for the whole build. In a project that applies
 `maven-publish`, use `publishingInfo` in `build.gradle.kts` to override those defaults
 for all its Maven publications. Apply the publishing info plugin only in settings.
+
+For each field, the highest-priority source that supplies a value wins.
+
+| Priority | Source |
+| --- | --- |
+| 1 | Publication-specific `pom { }` |
+| 2 | Project `publishingInfo { }` DSL |
+| 3 | Project JSON imports |
+| 4 | Settings `publishingInfo { }` DSL |
+| 5 | Settings JSON imports |
+| 6 | Gradle project name and description |
+
+Within each scope, later imports override earlier ones, whether local or remote.
+Explicit DSL values win regardless of declaration order.
+
+- Organization, SCM, issue management and CI management inherit individual fields.
+  Custom properties merge by key. Use `pom.properties.put(key, value)` for one publication.
+- Licenses, developers, contributors and mailing lists each replace the entire
+  lower-priority list. Repeated DSL blocks build the replacement list.
+  Use `[]` in JSON or `licenses.empty()` in the DSL to clear a list.
+  Entries declared directly in a publication's `pom { }` are added
+  to the resolved list.
 
 ```kotlin
 plugins {
@@ -91,15 +167,6 @@ publishing {
     }
 }
 ```
-
-- Explicit POM fields take precedence over project values, then settings.
-  When neither supplies a name or description, Gradle uses the project's own.
-- Organization, SCM, issue management and CI management inherit individual fields.
-  Custom properties merge by key. Use `pom.properties.put(key, value)` for one publication.
-- Licenses, developers, contributors and mailing lists each inherit their shared list
-  until you declare a local entry. Repeated local blocks build the replacement list.
-  Use `licenses.empty()`, `developers.empty()`, `contributors.empty()` or `mailingLists.empty()`
-  to clear a list. Entries declared directly in a publication's POM are additional.
 
 ### Metadata validation
 
