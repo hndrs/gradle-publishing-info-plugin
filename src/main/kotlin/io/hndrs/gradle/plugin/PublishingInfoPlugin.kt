@@ -1,12 +1,15 @@
 package io.hndrs.gradle.plugin
 
+import io.hndrs.gradle.plugin.validation.MetadataProblemCollector
 import io.hndrs.gradle.plugin.validation.validate
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.api.initialization.Settings
 import org.gradle.api.logging.Logging
+import org.gradle.api.model.ObjectFactory
 import org.gradle.api.publish.PublishingExtension
 import org.gradle.api.publish.maven.MavenPublication
+import javax.inject.Inject
 
 private val log = Logging.getLogger(PublishingInfoPlugin::class.java)
 
@@ -16,12 +19,12 @@ private val log = Logging.getLogger(PublishingInfoPlugin::class.java)
  * Validates settings once and project overrides after each project is evaluated.
  * Explicit POM values remain under the control of the publication.
  */
-class PublishingInfoPlugin : Plugin<Settings> {
+class PublishingInfoPlugin @Inject constructor(private val settingsObjects: ObjectFactory) : Plugin<Settings> {
     override fun apply(settings: Settings) {
         val shared = settings.extensions.create("publishingInfo", PublishingInfoExtension::class.java)
         settings.gradle.settingsEvaluated {
             log.info("[publishing-info] Configuring shared Maven publishing metadata")
-            shared.validate()
+            shared.validate(settingsObjects.newInstance(MetadataProblemCollector::class.java))
             if (log.isDebugEnabled) {
                 log.debug("[publishing-info] {}", shared.metadataSummary())
             }
@@ -31,7 +34,7 @@ class PublishingInfoPlugin : Plugin<Settings> {
         }
         settings.gradle.lifecycle.afterProject {
             val overrides = extensions.findByType(PublishingInfoExtension::class.java) ?: return@afterProject
-            overrides.validate()
+            overrides.validate(objects.newInstance(MetadataProblemCollector::class.java))
             configurePomSections(shared, overrides)
         }
     }
