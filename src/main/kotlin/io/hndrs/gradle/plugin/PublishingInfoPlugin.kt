@@ -25,6 +25,9 @@ class PublishingInfoPlugin @Inject constructor(private val problems: Problems) :
         settings.gradle.settingsEvaluated {
             log.info("[publishing-info] Configuring shared Maven publishing metadata")
             extension.validate(problems)
+            if (log.isDebugEnabled) {
+                log.debug("[publishing-info] {}", extension.metadataSummary())
+            }
         }
         settings.gradle.lifecycle.beforeProject {
             configurePublishingInfo(extension)

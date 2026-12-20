@@ -126,34 +126,34 @@ internal class PublishingInfoFunctionalTest : StringSpec({
         }
     }
 
-    "debug logging summarizes shared metadata without printing values or resolving unused providers" {
+    "debug logging lists shared metadata and redacts private fields" {
         withProject {
             resolve("settings.gradle.kts").writeText(
                 """
                 plugins { id("io.hndrs.publishing-info") }
                 publishingInfo {
-                    name.set(providers.provider {
-                        println("Resolving shared publication name")
-                        "Private name"
-                    })
-                    url = "https://private.example.org"
-                    properties.put("privateKey", "privateValue")
-                    developer { email = "private@example.org" }
-                    license { name = "Private license" }
+                    name = "Example library"
+                    url = "https://user:secret@example.org/library?token=secret"
+                    properties.put("encoding", "secretValue")
+                    developer { email = "secret@example.org" }
+                    license { name = "MIT" }
                 }
                 """.trimIndent()
             )
             val output = runner("help", "--debug").build().output
-            output.substringBefore("[publishing-info] Shared metadata:") shouldNotContain "Resolving shared publication name"
-            val messages = output.lineSequence()
-                .filter { "[publishing-info]" in it }
-                .joinToString("\n")
-            assertSoftly(messages) {
-                this shouldContainOnlyOnce "Shared metadata: sections=[url]"
-                this shouldContain "licenses=1, developers=1, contributors=0, mailingLists=0, properties=1"
-                this shouldNotContain "private"
-                this shouldNotContain "Private"
-                this shouldNotContain "Configured publication"
+            assertSoftly(output) {
+                this shouldContainOnlyOnce "[publishing-info] Shared metadata:"
+                this shouldContain "    - encoding"
+            }
+            val summary = output.substringAfter("[publishing-info] Shared metadata:")
+                .substringBefore("    - encoding")
+            assertSoftly(summary) {
+                this shouldContain "Name: Example library"
+                this shouldContain "URL: https://example.org/library"
+                this shouldContain "Licenses (1):"
+                this shouldContain "    - MIT"
+                this shouldContain "Properties (1):"
+                this shouldNotContain "secret"
             }
         }
     }

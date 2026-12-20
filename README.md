@@ -117,10 +117,15 @@ Run `./gradlew publishToMavenLocal --info` to see which Maven publications the p
 configures. Look for lines prefixed with `[publishing-info]`. These messages appear
 during configuration and are skipped when Gradle reuses the configuration cache.
 
-With `--debug`, the plugin also lists shared metadata sections checked during validation
-and counts licenses, developers, contributors, mailing lists and custom properties.
-This summary omits metadata values and publication overrides. Gradle's own debug
-output can contain sensitive information, so review it before sharing.
+With `--debug`, the plugin prints the shared settings before publication overrides.
+The summary shows missing fields as `<unset>` and lists licenses, developer IDs
+(or names), contributors, mailing lists and custom property keys. Generating the
+summary reads these settings during configuration, including provider-backed values.
+
+The summary omits email fields, SCM connection strings and custom property values.
+HTTP(S) URLs omit credentials, queries and fragments. Other URLs are redacted.
+Names, descriptions, URL paths and other free text may still contain sensitive
+information. Review debug logs before sharing them.
 
 ### Migrating from 3.x
 
