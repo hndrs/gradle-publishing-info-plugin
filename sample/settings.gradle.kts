@@ -10,7 +10,7 @@ rootProject.name = "sample"
 include("subproject1", "subproject2")
 
 publishingInfo {
-    url = "https://github.com/hndrs/gradle-publishing-info-plugin"
+    github("hndrs/gradle-publishing-info-plugin")
     inceptionYear = "2021"
     properties.put("project.build.sourceEncoding", "UTF-8")
     issueManagement {
@@ -29,25 +29,10 @@ publishingInfo {
         archive = "https://example.org/archive"
         otherArchives.add("https://example.org/older")
     }
-    license {
-        name = "MIT License"
+    license("MIT") {
         url = "https://github.com/hndrs/gradle-publishing-info-plugin/blob/main/LICENSE"
     }
-    developer {
-        id = "marvinschramm"
-        name = "Maintainers Name"
-        email = "maintainer@email.com"
-    }
-    contributor {
-        name = "Contributor Name"
-        email = "contributor@example.org"
-    }
-    organization {
-        name = "Your Org"
-        url = "https://yourdomain.com"
-    }
-    scm {
-        connection = "scm:git:git://github.com/hndrs/gradle-publishing-info-plugin"
-        url = "https://github.com/hndrs/gradle-publishing-info-plugin"
-    }
+    developer("Alex Smith", "alex@example.org", id = "alex")
+    contributor("Sam Lee", "sam@example.org")
+    organization("Example", "https://example.org")
 }
