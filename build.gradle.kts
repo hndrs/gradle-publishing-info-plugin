@@ -60,6 +60,65 @@ tasks.test {
     }
 }
 
+val compatibilityVersions = listOf("8.14.9", "9.0.0")
+
+val compatibilityTest = tasks.register("compatibilityTest") {
+    group = "verification"
+    description = "Run TestKit against the supported Gradle baselines."
+}
+
+compatibilityVersions.forEach { target ->
+    val verify = tasks.register<Test>("functionalTestGradle$target") {
+        testClassesDirs = sourceSets.test.get().output.classesDirs
+        classpath = sourceSets.test.get().runtimeClasspath
+        useJUnitPlatform()
+        filter.includeTestsMatching("*FunctionalTest")
+        systemProperty("testGradleVersion", target)
+    }
+    compatibilityTest.configure { dependsOn(verify) }
+}
+
+val pluginRepository = layout.buildDirectory.dir("test-plugin-repository")
+publishing.repositories.maven {
+    name = "testPlugin"
+    url = pluginRepository.get().asFile.toURI()
+}
+
+val cleanPluginRepository = tasks.register<Delete>("cleanPluginRepository") {
+    delete(pluginRepository)
+}
+tasks.withType<PublishToMavenRepository>().configureEach {
+    if (name.endsWith("ToTestPluginRepository")) dependsOn(cleanPluginRepository)
+}
+
+val consumerTest = sourceSets.create("consumerTest")
+dependencies {
+    add(consumerTest.implementationConfigurationName, gradleTestKit())
+    add(consumerTest.implementationConfigurationName, libs.kotest.assertions.core)
+    add(consumerTest.implementationConfigurationName, libs.kotest.runner.junit5)
+}
+
+tasks.named<ProcessResources>(consumerTest.processResourcesTaskName) {
+    from("sample") {
+        into("kotlin")
+        include("build.gradle.kts", "subproject2/build.gradle.kts", "**/src/main/java/**/*.java")
+    }
+    from("sample/src") { into("groovy/src") }
+}
+
+tasks.register<Test>("consumerTest") {
+    group = "verification"
+    description = "Resolve the locally published plugin from standalone Kotlin and Groovy builds."
+    dependsOn("publishAllPublicationsToTestPluginRepository")
+    inputs.dir(pluginRepository)
+    testClassesDirs = consumerTest.output.classesDirs
+    classpath = consumerTest.runtimeClasspath
+    useJUnitPlatform()
+    systemProperty("pluginRepository", pluginRepository.get().asFile.absolutePath)
+    systemProperty("pluginVersion", project.version.toString())
+    systemProperty("consumerVersions", (compatibilityVersions + gradle.gradleVersion).joinToString(","))
+}
+
 jacoco {
     toolVersion = libs.versions.jacoco.get()
 }
