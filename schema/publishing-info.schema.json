@@ -1,0 +1,121 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Gradle Publishing Info",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "name": { "type": "string" },
+    "description": { "type": "string" },
+    "url": { "type": "string" },
+    "inceptionYear": { "type": "string" },
+    "organization": { "$ref": "#/$defs/organization" },
+    "scm": { "$ref": "#/$defs/scm" },
+    "issueManagement": { "$ref": "#/$defs/management" },
+    "ciManagement": { "$ref": "#/$defs/management" },
+    "licenses": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/license" }
+    },
+    "developers": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/developer" }
+    },
+    "contributors": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/contributor" }
+    },
+    "mailingLists": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/mailingList" }
+    },
+    "properties": { "$ref": "#/$defs/properties" }
+  },
+  "$defs": {
+    "strings": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "properties": {
+      "type": "object",
+      "additionalProperties": { "type": "string" }
+    },
+    "organization": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": "string" },
+        "url": { "type": "string" }
+      }
+    },
+    "scm": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "connection": { "type": "string" },
+        "developerConnection": { "type": "string" },
+        "url": { "type": "string" },
+        "tag": { "type": "string" }
+      }
+    },
+    "management": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "system": { "type": "string" },
+        "url": { "type": "string" }
+      }
+    },
+    "license": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": "string" },
+        "url": { "type": "string" },
+        "distribution": { "type": "string" },
+        "comments": { "type": "string" }
+      }
+    },
+    "developer": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "email": { "type": "string" },
+        "url": { "type": "string" },
+        "organization": { "type": "string" },
+        "organizationUrl": { "type": "string" },
+        "timezone": { "type": "string" },
+        "roles": { "$ref": "#/$defs/strings" },
+        "properties": { "$ref": "#/$defs/properties" }
+      }
+    },
+    "contributor": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": "string" },
+        "email": { "type": "string" },
+        "url": { "type": "string" },
+        "organization": { "type": "string" },
+        "organizationUrl": { "type": "string" },
+        "timezone": { "type": "string" },
+        "roles": { "$ref": "#/$defs/strings" },
+        "properties": { "$ref": "#/$defs/properties" }
+      }
+    },
+    "mailingList": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": "string" },
+        "subscribe": { "type": "string" },
+        "unsubscribe": { "type": "string" },
+        "post": { "type": "string" },
+        "archive": { "type": "string" },
+        "otherArchives": { "$ref": "#/$defs/strings" }
+      }
+    }
+  }
+}

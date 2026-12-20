@@ -65,6 +65,52 @@ Keep your existing publication setup. The plugin reacts to `maven-publish` in
 each project. It does not create publications, configure repositories or publish
 artifacts. Each included build has its own settings.
 
+### Importing JSON
+
+Use `from` in settings or in a project's `publishingInfo` block. Local files and
+remote URLs use the same [JSON schema](schema/publishing-info.schema.json).
+
+```kotlin
+publishingInfo {
+    from(file("publishing-info.json"))
+    name = "My library"
+}
+```
+
+```json
+{
+  "organization": { "name": "Example", "url": "https://example.org" },
+  "inceptionYear": "2021",
+  "licenses": [{ "name": "MIT" }],
+  "developers": [{ "id": "alex", "roles": ["maintainer"] }]
+}
+```
+
+Use UTF-8, quote string values including years, and omit missing fields.
+Later imports override earlier ones. Explicit DSL values win within the same
+block regardless of order. Lists replace entire lists, including `[]` to clear one.
+Project imports override settings.
+
+```kotlin
+publishingInfo {
+    from(uri("https://example.org/publishing-info.json")) {
+        cacheFor = java.time.Duration.ofHours(12)
+        // Optional HTTP Basic authentication using companyUsername and companyPassword
+        credentials = "company"
+    }
+}
+```
+
+Remote imports are cached in Gradle User Home for 24 hours by default.
+Use `--refresh-dependencies` to fetch again or `--offline` to use an existing copy.
+For reproducible builds, set `sha256` to the expected 64-digit hexadecimal digest.
+Keep credentials in user-level Gradle properties. Metadata itself is cached as
+plain text and may appear in published POMs.
+
+Imports are limited to 1 MiB. Use a direct HTTPS URL without embedded credentials,
+query parameters or fragments. Redirects are rejected. Plain HTTP requires
+`allowInsecureProtocol = true` and cannot be used with credentials.
+
 ### Defaults and overrides
 
 Settings supply defaults for the whole build. In a project that applies

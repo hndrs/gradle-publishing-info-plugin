@@ -1,5 +1,6 @@
 package io.hndrs.gradle.plugin
 
+import com.sun.net.httpserver.HttpServer
 import io.kotest.assertions.assertSoftly
 import io.kotest.core.spec.style.StringSpec
 import io.kotest.matchers.shouldBe
@@ -10,9 +11,188 @@ import org.gradle.testkit.runner.GradleRunner
 import org.gradle.util.GradleVersion
 import org.w3c.dom.Document
 import java.io.File
+import java.net.InetSocketAddress
+import java.security.MessageDigest
+import java.util.HexFormat
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.io.path.createTempDirectory
 
 internal class PublishingInfoFunctionalTest : StringSpec({
+    "remote imports verify content and respect offline and refresh requests" {
+        withProject {
+            val requests = AtomicInteger()
+            val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+            val body = """{"name":"Remote"}""".toByteArray()
+            val checksum = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(body))
+            server.createContext("/metadata") { exchange ->
+                requests.incrementAndGet()
+                exchange.sendResponseHeaders(200, body.size.toLong())
+                exchange.responseBody.use { it.write(body) }
+            }
+            server.createContext("/redirect") { exchange ->
+                exchange.responseHeaders.add("Location", "/metadata")
+                exchange.sendResponseHeaders(302, -1)
+                exchange.close()
+            }
+            server.start()
+            try {
+                val url = "http://127.0.0.1:${server.address.port}/metadata/${this.name}"
+                importProject("""
+                    from(uri("$url")) {
+                        allowInsecureProtocol = true
+                        sha256 = "$checksum"
+                    }
+                """)
+                val task = "generatePomFileForLibraryPublication"
+                runner(task, "--offline").buildAndFail().output shouldContain "No cached metadata available offline"
+                requests.get() shouldBe 0
+                runner(task).build()
+                pom("library").value("name") shouldBe "Remote"
+                runner(task).build().output shouldContain "Reusing configuration cache"
+                runner(task, "--offline").build()
+                requests.get() shouldBe 1
+                runner(task, "--refresh-dependencies").build()
+                requests.get() shouldBe 2
+                importProject("""
+                    from(uri("$url")) {
+                        allowInsecureProtocol = true
+                        cacheFor = java.time.Duration.ZERO
+                    }
+                """)
+                runner(task).build()
+                requests.get() shouldBe 3
+                runner(task, "--offline").build()
+                requests.get() shouldBe 3
+                runner(task).build()
+                requests.get() shouldBe 4
+                importProject("""
+                    from(uri("http://127.0.0.1:${server.address.port}/redirect")) { allowInsecureProtocol = true }
+                """)
+                runner(task).buildAndFail().output shouldContain "Metadata request returned HTTP 302"
+                requests.get() shouldBe 4
+                importProject("""
+                    from(uri("$url")) {
+                        allowInsecureProtocol = true
+                        sha256 = "${"0".repeat(64)}"
+                    }
+                """)
+                runner(task).buildAndFail().output shouldContain "Metadata SHA-256 mismatch"
+                runner(task, "--offline").buildAndFail().output shouldContain "No cached metadata available offline"
+            } finally {
+                server.stop(0)
+            }
+        }
+    }
+
+    "unsafe URLs fail before a request is sent" {
+        withProject {
+            importProject("""
+                from(uri("https://example.org/info.json")) { sha256 = "short" }
+                from(uri("https://example.org/info.json")) { cacheFor = java.time.Duration.ofHours(-1) }
+                from(uri("http://example.org/info.json"))
+                from(uri("https://user:SECRET@example.org/metadata"))
+                from(uri("http://example.org/private")) {
+                    allowInsecureProtocol = true
+                    credentials = "privateRepo"
+                }
+            """)
+            assertSoftly(runner("help").buildAndFail().output) {
+                this shouldContain "Expected a SHA-256 checksum"
+                this shouldContain "Expected a non-negative cache duration"
+                this shouldContain "Use HTTPS for remote metadata"
+                this shouldContain "Expected a metadata URL without credentials"
+                this shouldNotContain "SECRET"
+            }
+        }
+    }
+
+    "JSON imports respect DSL values, list replacement and per-project overrides" {
+        withProject {
+            importProject(
+                """
+                name = "DSL"
+                properties.put("team", "DSL")
+                from(file("base.json"))
+                from(file("company.json"))
+                """,
+                """
+                from(file("project.json"))
+                organization { name = "Local" }
+                contributors.empty()
+                """
+            )
+            resolve("base.json").writeText(
+                """
+                {
+                  "name":"File", "description":"first", "organization":{"url":"https://example.org"},
+                  "properties":{"team":"base","retained":"yes"},
+                  "licenses":[{"name":"old"}], "contributors":[{"name":"shared"}],
+                  "scm":{"tag":"v1"}, "issueManagement":{"system":"Issues"}, "ciManagement":{"system":"CI"}
+                }
+                """.trimIndent()
+            )
+            val company = resolve("company.json")
+            company.writeText(
+                """
+                {
+                  "description":"second", "licenses":[{"name":"MIT"}],
+                  "developers":[{"id":"alice","roles":["maintainer"],"properties":{"team":"build"}}],
+                  "mailingLists":[{"name":"Announcements"}]
+                }
+                """.trimIndent()
+            )
+            resolve("project.json").writeText(
+                """
+                {
+                  "organization":{"name":"Project"}, "properties":{"module":"core"},
+                  "contributors":[{"name":"replaced"}], "scm":{"url":"https://example.org/git"}
+                }
+                """.trimIndent()
+            )
+            val task = "generatePomFileForLibraryPublication"
+            runner(task).build()
+            assertSoftly(pom("library")) {
+                value("name") shouldBe "DSL"
+                value("description") shouldBe "second"
+                value("organization/name") shouldBe "Local"
+                value("organization/url") shouldBe "https://example.org"
+                value("properties/team") shouldBe "DSL"
+                value("properties/retained") shouldBe "yes"
+                value("properties/module") shouldBe "core"
+                value("licenses/license/name") shouldBe "MIT"
+                value("count(licenses/license)") shouldBe "1"
+                value("count(contributors/contributor)") shouldBe "0"
+                value("developers/developer/id") shouldBe "alice"
+                value("developers/developer/roles/role") shouldBe "maintainer"
+                value("developers/developer/properties/team") shouldBe "build"
+                value("mailingLists/mailingList/name") shouldBe "Announcements"
+                value("scm/tag") shouldBe "v1"
+                value("scm/url") shouldBe "https://example.org/git"
+                value("issueManagement/system") shouldBe "Issues"
+                value("ciManagement/system") shouldBe "CI"
+            }
+            runner(task).build().output shouldContain "Reusing configuration cache"
+            company.writeText("""{"description":"changed"}""")
+            runner(task).build()
+            pom("library").value("description") shouldBe "changed"
+        }
+    }
+
+    "invalid imports report all affected sources without dumping input" {
+        withProject {
+            importProject("""
+                from(file("missing.json"))
+                from(file("invalid.json"))
+            """)
+            resolve("invalid.json").writeText("""{"typo":"SECRET"}""")
+            assertSoftly(runner("help").buildAndFail().output) {
+                this shouldContain "Cannot read metadata file"
+                this shouldContain "Invalid JSON metadata"
+                this shouldNotContain "SECRET"
+            }
+        }
+    }
+
     "shared warnings appear once each across all sample publications and generation succeeds" {
         withProject {
             copySample()
@@ -492,4 +672,28 @@ private fun Document.checkSampleMetadata(expectedName: String) {
         value("contributors/contributor/name") shouldBe "Contributor Name"
         value("contributors/contributor/email") shouldBe "contributor@example.org"
     }
+}
+
+private fun File.importProject(shared: String, local: String = "") {
+    resolve("settings.gradle.kts").writeText(
+        """
+        plugins {
+            id("jacoco-testkit-coverage")
+            id("io.hndrs.publishing-info")
+        }
+        rootProject.name = "library"
+        publishingInfo {
+            $shared
+        }
+        """.trimIndent()
+    )
+    resolve("build.gradle.kts").writeText(
+        """
+        plugins { `maven-publish` }
+        publishingInfo {
+            $local
+        }
+        publishing.publications.create<MavenPublication>("library")
+        """.trimIndent()
+    )
 }

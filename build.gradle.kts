@@ -1,5 +1,6 @@
 plugins {
     `kotlin-dsl`
+    embeddedKotlin("plugin.serialization")
     jacoco
     alias(libs.plugins.testkit.jacoco)
     alias(libs.plugins.plugin.publish)
@@ -38,6 +39,8 @@ gradlePlugin {
 }
 
 dependencies {
+    implementation(libs.kotlinx.serialization.json)
+
     testImplementation(libs.kotest.assertions.core)
     testImplementation(libs.kotest.runner.junit5)
 }
