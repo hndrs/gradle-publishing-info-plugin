@@ -6,8 +6,8 @@ internal fun MavenPom.configureIssueManagement(metadata: PublishingInfoExtension
     val issues = metadata.issueManagement.orNull ?: return
 
     issueManagement {
-        system.convention(issues.system)
-        url.convention(issues.url)
+        system.inherit(issues.system)
+        url.inherit(issues.url)
     }
 }
 
@@ -15,8 +15,8 @@ internal fun MavenPom.configureCiManagement(metadata: PublishingInfoExtension) {
     val ci = metadata.ciManagement.orNull ?: return
 
     ciManagement {
-        system.convention(ci.system)
-        url.convention(ci.url)
+        system.inherit(ci.system)
+        url.inherit(ci.url)
     }
 }
 
@@ -39,8 +39,8 @@ internal fun MavenPom.configureOrganization(metadata: PublishingInfoExtension) {
     val org = metadata.organization.orNull ?: return
 
     organization {
-        name.convention(org.name)
-        url.convention(org.url)
+        name.inherit(org.name)
+        url.inherit(org.url)
     }
 }
 
@@ -48,10 +48,10 @@ internal fun MavenPom.configureScm(metadata: PublishingInfoExtension) {
     val source = metadata.scm.orNull ?: return
 
     scm {
-        connection.convention(source.connection)
-        developerConnection.convention(source.developerConnection)
-        url.convention(source.url)
-        tag.convention(source.tag)
+        connection.inherit(source.connection)
+        developerConnection.inherit(source.developerConnection)
+        url.inherit(source.url)
+        tag.inherit(source.tag)
     }
 }
 

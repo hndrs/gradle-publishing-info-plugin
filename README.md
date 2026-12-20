@@ -208,6 +208,8 @@ Explicit DSL values win regardless of declaration order.
 
 - Organization, SCM, issue management and CI management inherit individual fields.
   Custom properties merge by key. Use `pom.properties.put(key, value)` for one publication.
+- String fields keep existing Gradle conventions when inheriting defaults.
+  Checking whether a value is present can evaluate its provider during configuration.
 - Licenses, developers, contributors and mailing lists each replace the entire
   lower-priority list. Repeated DSL blocks build the replacement list.
   Use `[]` in an import or `licenses.empty()` in the DSL to clear a list.

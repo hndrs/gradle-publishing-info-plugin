@@ -22,6 +22,16 @@ rootProject.name = "sample"
 include("subproject1", "subproject2")
 
 publishingInfo {
+    github("example/library")
+    scm { tag = "shared-tag" }
+    issueManagement {
+        system = "Shared tracker"
+        url = "https://example.org/issues"
+    }
+    ciManagement {
+        system = "Shared CI"
+        url = "https://example.org/ci"
+    }
     fromJson(file("company.json"))
     fromYaml(file("library.yml"))
 }

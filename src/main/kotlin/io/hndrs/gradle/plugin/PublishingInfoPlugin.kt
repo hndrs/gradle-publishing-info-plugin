@@ -102,10 +102,10 @@ internal fun Project.configurePublishingInfo(shared: PublishingInfoExtension) {
     pluginManager.withPlugin("maven-publish") {
         val overrides = extensions.create("publishingInfo", PublishingInfoExtension::class.java)
         mavenPublications.configureEach {
-            pom.name.convention(overrides.name.orElse(shared.name).orElse(projectName))
-            pom.description.convention(overrides.description.orElse(shared.description).orElse(projectDescription))
-            pom.url.convention(overrides.url.orElse(shared.url))
-            pom.inceptionYear.convention(overrides.inceptionYear.orElse(shared.inceptionYear))
+            pom.name.inherit(overrides.name.orElse(shared.name).orElse(projectName))
+            pom.description.inherit(overrides.description.orElse(shared.description).orElse(projectDescription))
+            pom.url.inherit(overrides.url.orElse(shared.url))
+            pom.inceptionYear.inherit(overrides.inceptionYear.orElse(shared.inceptionYear))
             pom.properties.putAll(shared.properties)
             pom.properties.putAll(overrides.properties)
         }

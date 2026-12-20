@@ -14,7 +14,11 @@ publishing {
     publications {
         library(MavenPublication) {
             from components.java
-            pom { name = 'Publication name' }
+            pom {
+                name = 'Publication name'
+                organization { name.convention('Publication team') }
+                scm { url.convention('https://example.org/source') }
+            }
         }
     }
 }

@@ -55,6 +55,25 @@ internal class MavenPublicationConfigurationTest : StringSpec({
         }
     }
 
+    "existing POM conventions take precedence and missing fields still follow shared providers" {
+        val project = ProjectBuilder.builder().build()
+        project.pluginManager.apply("maven-publish")
+        val pom = project.publication("library").pom
+        pom.name.convention("Publication")
+        pom.url.convention(project.provider { "https://example.org/library" })
+        val shared = project.objects.newInstance(PublishingInfoExtension::class.java)
+        shared.name.set("Shared")
+        shared.url.set("https://example.org")
+        project.configurePublishingInfo(shared)
+        shared.inceptionYear.set("2020")
+
+        assertSoftly(pom) {
+            name.get() shouldBe "Publication"
+            url.get() shouldBe "https://example.org/library"
+            inceptionYear.get() shouldBe "2020"
+        }
+    }
+
     "a project can add a section absent from settings and explicitly clear shared lists" {
         val project = ProjectBuilder.builder().build()
         val shared = project.objects.newInstance(PublishingInfoExtension::class.java).apply {
