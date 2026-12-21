@@ -7,9 +7,11 @@ group = "io.hndrs.gradle.sample"
 version = "1.0.0"
 description = "Sample module: $name"
 
+tasks.withType<JavaCompile>().configureEach {
+    options.release.set(17)
+}
+
 java {
-    sourceCompatibility = JavaVersion.VERSION_11
-    targetCompatibility = JavaVersion.VERSION_11
     withSourcesJar()
 }
 
