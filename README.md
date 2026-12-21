@@ -1,13 +1,11 @@
-<p align="center">
+<h1 align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/hndrs-symbol-dark.svg">
-    <img src="docs/hndrs-symbol-light.svg" width="48" height="48" alt="hndrs">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/publishing-info-dark.svg">
+    <img src="docs/publishing-info-light.svg" width="220" alt="Gradle Publishing Info">
   </picture>
-</p>
+</h1>
 
-<h1 align="center">Gradle Publishing Info</h1>
-
-<p align="center"><strong>Maven metadata, configured once. Everywhere you publish.</strong></p>
+<p align="center">Maven metadata, configured once.<br>Everywhere you publish.</p>
 
 <p align="center">
   <a href="https://plugins.gradle.org/plugin/io.hndrs.publishing-info">Plugin Portal</a> ·
