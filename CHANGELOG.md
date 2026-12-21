@@ -13,7 +13,7 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   metadata now applies to all Maven publications in the build. Projects with
   `maven-publish` can override individual fields or replace whole lists.
 - Replace the 3.x data classes and `applyFromRoot` with the Gradle property DSL.
-  See [Migrating from 3.x](README.md#migrating-from-3x) before upgrading.
+  See [Migrating from 3.x](docs/migration.md) before upgrading.
 
 ### Added
 

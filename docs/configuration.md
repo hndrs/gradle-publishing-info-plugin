@@ -1,53 +1,108 @@
-# Configuring Maven POM metadata
+# Configure Maven POM metadata
 
-Start with the [setup guide](../README.md#quick-start). All fields are optional.
-Use `name` and `description` to override the Gradle project defaults.
-See [importing JSON and YAML](imports.md) to load the same fields from a file or URL.
+[Shared defaults](#share-metadata-across-modules) · [Overrides](#override-one-module-or-publication) · [Repositories](#repositories-and-scm) · [Licenses](#licenses) · [People](#developers-and-contributors) · [Mailing lists](#mailing-lists) · [Validation](#validation)
 
-## Shortcuts
+Apply the plugin once in [settings](../README.md#quick-start). Then choose where a value belongs.
 
-Use one of `github("owner/repo")`, `gitlab("group/subgroup/project")` or
-`bitbucket("workspace/repo")` in settings or a project. Pass the path without
-a host or `.git` suffix. The plugin fills in the homepage, SCM URL, HTTPS
-connection and SSH developer connection. Explicit `url` and `scm { }` values
-win in either order. Configure issue tracking and CI separately.
+| I want to configure… | Where to put it |
+| --- | --- |
+| Every Maven publication in the build | `publishingInfo { }` in `settings.gradle.kts` |
+| All publications in one module | `publishingInfo { }` in that module's `build.gradle.kts` |
+| One publication | `pom { }` on that `MavenPublication` |
 
-`license("Apache-2.0")` adds the official name and SPDX URL offline. Use one
-active ID per call from the bundled [SPDX License List 3.29.0](https://github.com/spdx/license-list-data/blob/v3.29.0/json/licenses.json).
-For a custom license, use a `license { }` block.
+## Share metadata across modules
 
-Use `organization("Example", "https://example.org")` to set both fields.
-A project can use `organization("Module team")` to change the name while
-keeping the shared URL.
-
-Both `developer("Alex Smith")` and `contributor("Sam Lee")` accept an optional
-email as the second argument. Developers also accept an optional ID, which
-you can supply on its own in Kotlin with `developer("Alex Smith", id = "alex")`.
-
-Add a block to a shortcut to customize the same entry. The block runs after
-the shortcut sets its fields, so you can also override them.
+Suppose you publish `core` and `cli` from the same repository. Both modules share
+a license, a maintainer and an organization. Add the following block after
+`plugins { }` in **`settings.gradle.kts`**.
 
 ```kotlin
 publishingInfo {
-    license("MIT") { distribution = "repo" }
-    developer("Alex Smith", id = "alex") {
-        roles.add("maintainer")
-        organization = "Example"
-    }
-    contributor("Sam Lee") { url = "https://example.org/sam" }
+    github("example/library")
+    organization("Example", "https://example.org")
+    license("MIT")
+    developer("Alex Smith", id = "alex")
+    inceptionYear = "2021"
+    properties.put("project.build.sourceEncoding", "UTF-8")
 }
 ```
 
-## Nested blocks
+All fields are optional. Leaving out `name` and `description` lets each module
+use its own Gradle project name and description. If another tool already produces
+your metadata, you can [import JSON or YAML](imports.md).
 
-Use these blocks when you need more control over individual POM fields.
-The same DSL works in settings and in projects that apply `maven-publish`.
+## Override one module or publication
+
+The `core` team publishes under a different license. In **`core/build.gradle.kts`**,
+set only the fields that change. The module must apply `maven-publish`.
 
 ```kotlin
 publishingInfo {
-    url = "https://github.com/example/library"
-    inceptionYear = "2021"
-    properties.put("project.build.sourceEncoding", "UTF-8")
+    organization("Core team")
+    license("Apache-2.0")
+    properties.put("team", "Core")
+}
+```
+
+If the module has a [publication named `library`](../README.md#create-a-maven-publication),
+give just that publication a display name in the same file.
+
+```kotlin
+publishing.publications.named<MavenPublication>("library") {
+    pom { name = "Example Core" }
+}
+```
+
+Run `./gradlew :core:publishingInfo :cli:publishingInfo` to compare the
+[generated metadata](../README.md#inspect-your-metadata) before publishing.
+
+| POM field | `core` → `library` | `cli` → `library` |
+| --- | --- | --- |
+| Name | Example Core | cli |
+| Organization | Core team | Example |
+| Organization URL | https://example.org | https://example.org |
+| License | Apache License 2.0 | MIT License |
+| Developer | Alex Smith | Alex Smith |
+| Custom properties | `project.build.sourceEncoding`, `team` | `project.build.sourceEncoding` |
+
+### How fields combine
+
+- **Nested sections inherit field by field.** Changing the organization name keeps
+  its URL. The same rule applies to SCM, issue management and CI management.
+- **Lists replace the inherited list.** Declaring one license in `core` replaces
+  MIT. To publish both licenses, call `license("MIT")` and `license("Apache-2.0")`
+  in `core`. The same rule applies to developers, contributors and mailing lists.
+- **An empty list clears inherited entries.** Use `licenses.empty()` in the DSL
+  or `"licenses": []` in JSON. Omitting the list keeps inherited entries.
+- **Publication lists are additive.** Entries in a publication's `pom { }` are
+  added to the resolved list. Repeated entries are preserved, including duplicates.
+- **Custom properties merge by key.** Use `properties.put("team", "Core")` in
+  `publishingInfo` or `pom.properties.put("team", "Core")` on a publication.
+
+See the [priority table](../README.md#defaults-and-overrides) when mixing imports
+and DSL values. Existing Gradle string conventions survive inheritance. A nonempty
+list convention takes precedence over imports in its scope and inherited lists.
+Checking for an existing value can evaluate its provider during configuration.
+
+## Repositories and SCM
+
+The remaining examples work in either settings or a publishing module.
+Choose one repository shortcut and pass the path without a host or `.git` suffix.
+
+| Host | Kotlin DSL |
+| --- | --- |
+| GitHub | `github("owner/repository")` |
+| GitLab | `gitlab("group/subgroup/project")` |
+| Bitbucket Cloud | `bitbucket("workspace/repository")` |
+
+Each shortcut sets the homepage, SCM URL, HTTPS connection and SSH developer
+connection. You can override any of them before or after the shortcut. For
+example, give users a separate homepage and link to your issue tracker and CI.
+
+```kotlin
+publishingInfo {
+    github("example/library")
+    url = "https://example.org/library"
     issueManagement {
         system = "GitHub"
         url = "https://github.com/example/library/issues"
@@ -56,6 +111,80 @@ publishingInfo {
         system = "GitHub Actions"
         url = "https://github.com/example/library/actions"
     }
+}
+```
+
+For another host, set the homepage and SCM fields directly.
+
+```kotlin
+publishingInfo {
+    url = "https://example.org/library"
+    scm {
+        url = "https://git.example.org/team/library"
+        connection = "scm:git:https://git.example.org/team/library.git"
+        developerConnection = "scm:git:ssh://git@git.example.org/team/library.git"
+        tag = "v1.0.0"
+    }
+}
+```
+
+## Licenses
+
+Use one active SPDX ID per call. The plugin looks up the official name and URL
+offline in the bundled [SPDX License List 3.29.0](https://github.com/spdx/license-list-data/blob/v3.29.0/json/licenses.json).
+A trailing block customizes that same entry.
+
+```kotlin
+publishingInfo {
+    license("MIT") {
+        distribution = "repo"
+        url = "https://example.org/library/LICENSE"
+    }
+}
+```
+
+For custom terms or a license outside the bundled list, supply the fields yourself.
+
+```kotlin
+publishingInfo {
+    license {
+        name = "Example Community License"
+        url = "https://example.org/license"
+        comments = "Applies to the community edition"
+    }
+}
+```
+
+## Developers and contributors
+
+The first argument is the person's name. Email is optional. A developer can
+also have an `id`, such as a username. Use `developer("Alex Smith", id = "alex")`
+to omit the email. Contributor entries support the same fields except `id`.
+
+```kotlin
+publishingInfo {
+    developer("Alex Smith", "alex@example.org", id = "alex") {
+        roles.add("maintainer")
+        organization = "Example"
+        organizationUrl = "https://example.org"
+        timezone = "Europe/Berlin"
+        properties.put("team", "Libraries")
+    }
+    contributor("Sam Lee") {
+        url = "https://example.org/sam"
+    }
+}
+```
+
+Each call adds one person. For an entry without a name, use a block such as
+`developer { id = "alex" }`. Only include contact details you intend to publish.
+
+## Mailing lists
+
+Use one `mailingList` block per list. Add extra archive URLs with `otherArchives.add(...)`.
+
+```kotlin
+publishingInfo {
     mailingList {
         name = "Developers"
         subscribe = "developers-subscribe@example.org"
@@ -64,76 +193,25 @@ publishingInfo {
         archive = "https://example.org/archive"
         otherArchives.add("https://example.org/older")
     }
-    organization {
-        name = "Example"
-        url = "https://example.org"
-    }
-    license {
-        name = "MIT License"
-        url = "https://opensource.org/licenses/MIT"
-    }
-    developer {
-        id = "maintainer"
-        name = "Project Maintainer"
-        email = "alex@example.org"
-        url = "https://example.org/alex"
-        organization = "Example"
-        organizationUrl = "https://example.org"
-        roles.add("maintainer")
-        timezone = "Europe/Berlin"
-        properties.put("team", "Libraries")
-    }
-    contributor {
-        name = "Project Contributor"
-    }
-    scm {
-        url = "https://github.com/example/library"
-        tag = "HEAD"
-        connection = "scm:git:https://github.com/example/library.git"
-        developerConnection = "scm:git:ssh://git@github.com/example/library.git"
-    }
 }
 ```
 
-Contributors support the same fields as developers except `id`.
-Licenses also support `distribution` and `comments`.
-
-## How fields combine
-
-See the [priority table](../README.md#defaults-and-overrides) for the order of sources.
-
-- Organization, SCM, issue management and CI management inherit individual fields.
-  Custom properties merge by key. Use `pom.properties.put(key, value)` for one publication.
-- String fields keep existing Gradle conventions when inheriting defaults.
-  Checking whether a value is present can evaluate its provider during configuration.
-- Licenses, developers, contributors and mailing lists each replace the entire
-  lower-priority list. Repeated DSL blocks build the replacement list.
-  Use `[]` in an import or `licenses.empty()` in the DSL to clear a list.
-  A nonempty list supplied via `convention(...)` takes precedence over imports
-  in that scope and over lists inherited from settings.
-- The plugin preserves list order and duplicates. For example, calling
-  `license("MIT")` twice produces two license entries. Entries declared in
-  a publication's `pom { }` are added only to that publication, even if they
-  match entries from `publishingInfo`.
-
 ## Validation
 
-The plugin validates the settings and project DSL during configuration.
-Deferred imports are validated when resolved. Malformed URLs, inception
-years other than four digits, and empty license, developer, contributor or mailing list entries produce
-warnings in the [Gradle Problems report](https://docs.gradle.org/current/userguide/reporting_problems.html).
-The plugin checks URL syntax locally and leaves your metadata unchanged.
+| What Gradle reports | How to fix it |
+| --- | --- |
+| Error — invalid repository path | Pass a path such as `example/library` to the shortcut. For a full URL, use `scm { }`. |
+| Error — invalid SPDX ID | Use one active identifier or a custom `license { }` block. |
+| Error — invalid XML property name | Use an unqualified XML name such as `team.name`. Keys like `bad key` and `1st` cannot become XML elements. |
+| Warning — invalid URL or inception year | Supply an absolute URL and a four-digit year such as `"2021"`. |
+| Warning — empty list entry | Fill in or remove the empty license, developer, contributor or mailing list block. |
 
-Invalid repository paths and unknown or deprecated SPDX IDs fail validation.
-Gradle reports these alongside other errors in the same settings or project block.
-Use `license { }` to describe a custom license.
+The XML name rule also applies to developer and contributor properties.
+Gradle groups errors in the same settings or project scope. Fix them first to
+see warnings in the [Gradle Problems report](https://docs.gradle.org/current/userguide/reporting_problems.html).
+Warnings leave your metadata unchanged.
 
-Custom property keys become XML element names. Invalid keys such as `bad key`
-or `1st` fail validation, even for non-publishing tasks when declared directly
-in the DSL or in local-only imports. Use an
-unqualified XML name such as `project.build.sourceEncoding`. This also applies
-to developer and contributor properties. Gradle reports all invalid keys together.
-Resolve these errors first to see any remaining warnings.
-
-Omitted fields are allowed. The plugin does not enforce repository-specific rules
-or validate overrides made directly in a publication.
+The plugin validates the DSL and local-only imports during configuration,
+including for `help`. It validates [deferred imports](imports.md#remote-sources)
+when it resolves them. URL checks are local. Publication-specific `pom { }`
+edits and repository-specific requirements are outside these checks.

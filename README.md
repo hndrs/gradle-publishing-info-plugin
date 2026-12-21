@@ -1,36 +1,94 @@
-[![Maven metadata URL](https://img.shields.io/maven-metadata/v?color=green&label=GRADLE%20PLUGIN&metadataUrl=https%3A%2F%2Fplugins.gradle.org%2Fm2%2Fio%2Fhndrs%2Fpublishing-info%2Fio.hndrs.publishing-info.gradle.plugin%2Fmaven-metadata.xml&style=for-the-badge)](https://plugins.gradle.org/plugin/io.hndrs.publishing-info)
-[![Coverage](https://img.shields.io/sonar/coverage/hndrs_gradle-publishing-info-plugin?server=https%3A%2F%2Fsonarcloud.io&style=for-the-badge)](https://sonarcloud.io/dashboard?id=hndrs_gradle-publishing-info-plugin)
-[![Sponsor](https://img.shields.io/static/v1?logo=GitHub&label=Sponsor&message=%E2%9D%A4&color=ff69b4&style=for-the-badge)](https://github.com/sponsors/marvinschramm)
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/publishing-info-dark.svg">
+    <img src="docs/publishing-info-light.svg" width="220" alt="Gradle Publishing Info">
+  </picture>
+</h1>
 
-# Gradle Publishing Info
+<p align="center">Maven metadata, configured once.<br>Everywhere you publish.</p>
 
-Declare Maven POM metadata once in Gradle settings. Every Maven publication in
-the build gets the same defaults, including publications created by other plugins.
-Each module can override just the fields it needs.
+<p align="center">
+  <a href="https://plugins.gradle.org/plugin/io.hndrs.publishing-info">Plugin Portal</a> ·
+  <a href="#quick-start">Quick start</a> ·
+  <a href="docs/configuration.md">Configuration</a> ·
+  <a href="#try-the-sample">Sample</a> ·
+  <a href="docs/migration.md">Migration</a> ·
+  <a href="CHANGELOG.md">Changelog</a>
+</p>
 
-> **4.0.0 is unreleased.** For the published version, see the
-> [3.1.0 guide](https://github.com/hndrs/gradle-publishing-info-plugin/blob/v3.1.0/README.md).
-> To try 4.0 locally, run the [sample build](#try-the-sample).
+Share licenses, developers and repository details across every Maven publication
+in your Gradle build. When a new maintainer joins, update one block in settings.
+When you add a module, it inherits those defaults automatically.
+
+| 4.0 compatibility | Support |
+| --- | --- |
+| Gradle | Tested on 8.14.9, 9.0.0 and [9.9.4](gradle/wrapper/gradle-wrapper.properties) |
+| Java | 17 or newer |
+| Configuration Cache | Supported |
+| Build Cache | Supported |
 
 ## Quick start
 
-Apply the plugin once in `settings.gradle.kts`. Each included build has its own settings.
+> **4.0.0 is unreleased.** [Try the sample](#try-the-sample) locally or see the
+> [published 3.1.0 guide](https://github.com/hndrs/gradle-publishing-info-plugin/blob/v3.1.0/README.md).
+
+Suppose your Markdown library has two modules, `core` and `html`. Both use
+`maven-publish` and share a GitHub repository and an MIT license.
+
+Apply the plugin once in `settings.gradle.kts`.
 
 ```kotlin
 plugins {
     id("io.hndrs.publishing-info") version "4.0.0"
 }
+```
 
+**Configure the fields directly** in the same file.
+
+```kotlin
 publishingInfo {
-    github("example/library")
-    organization("Example", "https://example.org")
-    license("MIT")
-    developer("Alex Smith", "alex@example.org", id = "alex")
+    url = "https://github.com/example/markdown"
+
+    scm {
+        url = "https://github.com/example/markdown"
+        connection = "scm:git:https://github.com/example/markdown.git"
+        developerConnection = "scm:git:ssh://git@github.com/example/markdown.git"
+    }
+
+    license {
+        name = "MIT License"
+        url = "https://spdx.org/licenses/MIT.html"
+    }
 }
 ```
 
-Keep your existing Maven publications. If you need one for a Java library,
-add this to `build.gradle.kts`.
+**Or use two shortcuts** to replace the entire `publishingInfo` block.
+
+```kotlin
+publishingInfo {
+    github("example/markdown")
+    license("MIT")
+}
+```
+
+Both versions generate the same POM metadata for `core` and `html`. Each
+module keeps its own name and description.
+
+## What you can do
+
+- **Customize each module.** [Override individual fields](#defaults-and-overrides)
+  for one module or publication while keeping the shared repository and license.
+- **Credit your team.** Add [developers and contributors](docs/configuration.md#developers-and-contributors)
+  once for the whole build.
+- **Reuse existing metadata.** [Import JSON or YAML](docs/imports.md) from a file
+  or HTTPS endpoint. Unrelated tasks can run without fetching remote metadata.
+- **Preview before publishing.** Run [`./gradlew publishingInfo`](#inspect-your-metadata)
+  to inspect the generated POMs and see validation status without uploading anything.
+
+## Create a Maven publication
+
+If you're setting up your first Maven publication for a Java library, add
+this to `build.gradle.kts`.
 
 ```kotlin
 plugins {
@@ -40,7 +98,7 @@ plugins {
 
 group = "org.example"
 version = "1.0.0"
-description = "Example library"
+description = "A Markdown parser"
 
 publishing.publications.create<MavenPublication>("library") {
     from(components["java"])
@@ -65,20 +123,22 @@ To inspect the XML for the example above, open
 
 ## Defaults and overrides
 
-Use `publishingInfo` in a module's `build.gradle.kts` to override settings for
-all its publications. The module must apply `maven-publish`.
+Give the parser a more specific description in `core/build.gradle.kts`.
+The description applies to every publication in `core`. The display name
+applies only to its `library` publication.
 
 ```kotlin
 publishingInfo {
-    organization("Core team")   // Keeps the shared organization URL
-    license("Apache-2.0")       // Replaces the shared MIT license
-    mailingLists.empty()        // Clears inherited mailing lists
+    description = "Parse Markdown into a syntax tree"
 }
 
 publishing.publications.named<MavenPublication>("library") {
-    pom { name = "Example Core" }
+    pom { name = "Markdown Core" }
 }
 ```
+
+The `html` module keeps its own metadata. Both modules still inherit the GitHub
+repository and MIT license from settings. Each included build has its own settings.
 
 For each scalar field, the first source with a value wins.
 
@@ -99,26 +159,16 @@ entries added directly in `pom { }` apply only to that publication.
 - [JSON and YAML files, remote URLs, caching and credentials](docs/imports.md)
 - [Metadata schema](schema/publishing-info.schema.json)
 
-## Migrating from 3.x
-
-1. Move the plugin from the root `build.gradle.kts` to `settings.gradle.kts`.
-   Move shared metadata there too. Remove `applyFromRoot` and the old data class imports.
-2. Keep module-specific overrides in projects that apply `maven-publish`.
-   Check modules that previously opted out of shared metadata. They now inherit it automatically.
-3. Replace constructors with shortcuts or nested blocks. Repeat a block for each list entry.
-
-| 3.x | 4.0 |
-| --- | --- |
-| `organization = Organization("Example", "https://example.org")` | `organization("Example", "https://example.org")` |
-| `license = License(licenseUrl, "Custom")` | `license { name = "Custom"; url = licenseUrl }` |
-| `developers = listOf(Developer("alex", "Alex"))` | `developer("Alex", id = "alex")` |
-| `contributers = listOf(Contributor("Sam"))` | `contributor("Sam")` |
-| `scm = Scm(gitConnection, repoUrl)` | `scm { connection = gitConnection; url = repoUrl }` |
-
 ## Compatibility
 
-Use Java 17 or newer. CI tests Gradle 8.14.9, 9.0.0 and the
-[repository wrapper](gradle/wrapper/gradle-wrapper.properties).
+[![CI](https://img.shields.io/github/actions/workflow/status/hndrs/gradle-publishing-info-plugin/test.yml?branch=main&style=flat&logo=githubactions&logoColor=white&label=CI)](https://github.com/hndrs/gradle-publishing-info-plugin/actions/workflows/test.yml)
+[![Coverage](https://img.shields.io/sonar/coverage/hndrs_gradle-publishing-info-plugin?server=https%3A%2F%2Fsonarcloud.io&style=flat&logo=sonar&logoColor=white&label=Coverage)](https://sonarcloud.io/dashboard?id=hndrs_gradle-publishing-info-plugin)
+
+The [compatibility suite](.github/workflows/test.yml) runs on Java 17 with
+both Kotlin and Groovy builds. Gradle can reuse the configuration cache between
+runs. Changes to imported metadata invalidate the affected configuration.
+Cacheable tasks that consume a generated POM can reuse their outputs from the
+build cache, even in a different checkout.
 
 The plugin also works with Maven publications created by other plugins.
 We verified Gradle plugin markers, Kotlin Multiplatform root, JVM and JS
@@ -145,3 +195,7 @@ this checkout. Run this command from the repository root.
 
 Inspect `sample/build/publications/sample/pom-default.xml` or run
 `./gradlew -p sample tasks --all` to find the subprojects' POM tasks.
+
+---
+
+[Support development on GitHub Sponsors](https://github.com/sponsors/marvinschramm)
