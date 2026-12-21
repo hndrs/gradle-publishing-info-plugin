@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres
 to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [4.0.0] (unreleased)
+## [4.0.0] - 2026-12-21
 
 See the [3.x migration guide](docs/migration.md) before upgrading. Java 17
 remains the minimum. Check the [tested Gradle and Java combinations](README.md#compatibility).
@@ -67,7 +67,7 @@ remains the minimum. Check the [tested Gradle and Java combinations](README.md#c
 
 - Allow adding POM Meta info via ```publishingInfo```
 
-[4.0.0]: https://github.com/hndrs/gradle-publishing-info-plugin/compare/v3.1.0...HEAD
+[4.0.0]: https://github.com/hndrs/gradle-publishing-info-plugin/compare/v3.1.0...v4.0.0
 
 [3.1.0]: https://github.com/hndrs/gradle-publishing-info-plugin/compare/v3.0.0...v3.1.0
 
