@@ -29,9 +29,6 @@ When you add a module, it inherits those defaults automatically.
 
 ## Quick start
 
-> **4.0.0 is unreleased.** [Try the sample](#try-the-sample) locally or see the
-> [published 3.1.0 guide](https://github.com/hndrs/gradle-publishing-info-plugin/blob/v3.1.0/README.md).
-
 Suppose your Markdown library has two modules, `core` and `html`. Both use
 `maven-publish` and share a GitHub repository and an MIT license.
 
