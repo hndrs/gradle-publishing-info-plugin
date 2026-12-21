@@ -5,19 +5,26 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres
 to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [4.0.0] (unreleased)
 
-### Changed
+See the [3.x migration guide](docs/migration.md) before upgrading. Java 17
+remains the minimum. Check the [tested Gradle and Java combinations](README.md#compatibility).
 
-- **Breaking in 4.0** — apply `io.hndrs.publishing-info` in settings. Shared
-  metadata now applies to all Maven publications in the build. Projects with
-  `maven-publish` can override individual fields or replace whole lists.
+### Breaking changes
+
+- Apply `io.hndrs.publishing-info` in `settings.gradle.kts` or `settings.gradle`.
+  Shared metadata applies to every Maven publication in that build, including
+  projects that previously opted out.
 - Replace the 3.x data classes and `applyFromRoot` with the Gradle property DSL.
-  See [Migrating from 3.x](docs/migration.md) before upgrading.
+  The plugin registers a `publishingInfo` task in projects using `maven-publish`.
+  Rename any existing task with that name.
 
 ### Added
 
-- Configure multiple licenses, contributors and mailing lists, issue tracking,
+- Override individual fields or replace lists per project. Missing providers
+  inherit defaults, while an explicit empty list clears inherited entries.
+  Entries added directly in a publication's `pom { }` are preserved.
+- Configure multiple licenses, contributors, mailing lists, issue tracking,
   CI management and custom POM properties with [nested blocks](docs/configuration.md).
 - Set repository details from GitHub, GitLab or Bitbucket paths. Use shortcuts
   for SPDX licenses, organizations, developers and contributors.
@@ -60,7 +67,7 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - Allow adding POM Meta info via ```publishingInfo```
 
-[unreleased]: https://github.com/hndrs/gradle-publishing-info-plugin/compare/v3.1.0...HEAD
+[4.0.0]: https://github.com/hndrs/gradle-publishing-info-plugin/compare/v3.1.0...HEAD
 
 [3.1.0]: https://github.com/hndrs/gradle-publishing-info-plugin/compare/v3.0.0...v3.1.0
 

@@ -23,7 +23,7 @@ When you add a module, it inherits those defaults automatically.
 | 4.0 compatibility | Support |
 | --- | --- |
 | Gradle | Tested on 8.14.9, 9.0.0 and [9.9.4](gradle/wrapper/gradle-wrapper.properties) |
-| Java | 17 or newer |
+| Java | 17 minimum. See [tested combinations](#compatibility) |
 | Configuration Cache | Supported |
 | Build Cache | Supported |
 
@@ -164,9 +164,17 @@ entries added directly in `pom { }` apply only to that publication.
 [![CI](https://img.shields.io/github/actions/workflow/status/hndrs/gradle-publishing-info-plugin/test.yml?branch=main&style=flat&logo=githubactions&logoColor=white&label=CI)](https://github.com/hndrs/gradle-publishing-info-plugin/actions/workflows/test.yml)
 [![Coverage](https://img.shields.io/sonar/coverage/hndrs_gradle-publishing-info-plugin?server=https%3A%2F%2Fsonarcloud.io&style=flat&logo=sonar&logoColor=white&label=Coverage)](https://sonarcloud.io/dashboard?id=hndrs_gradle-publishing-info-plugin)
 
-The [compatibility suite](.github/workflows/test.yml) runs on Java 17 with
-both Kotlin and Groovy builds. Gradle can reuse the configuration cache between
-runs. Changes to imported metadata invalidate the affected configuration.
+The plugin targets Java 17. The [compatibility suite](.github/workflows/test.yml)
+tests Kotlin and Groovy builds with these combinations.
+
+| Gradle | Java running Gradle |
+| --- | --- |
+| 8.14.9 | 17, 21 |
+| 9.0.0 | 17, 21 |
+| 9.9.4 (wrapper) | 17, 21, 25 |
+
+Gradle can reuse the configuration cache between runs. Changes to imported
+metadata invalidate the affected configuration.
 Cacheable tasks that consume a generated POM can reuse their outputs from the
 build cache, even in a different checkout.
 
