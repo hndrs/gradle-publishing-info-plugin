@@ -161,7 +161,8 @@ entries added directly in `pom { }` apply only to that publication.
 
 ## Compatibility
 
-[![Coverage](https://img.shields.io/sonar/coverage/hndrs_gradle-publishing-info-plugin?server=https%3A%2F%2Fsonarcloud.io&style=flat&logo=sonar&logoColor=white&label=Coverage)](https://sonarcloud.io/dashboard?id=hndrs_gradle-publishing-info-plugin) · [CI results](https://github.com/hndrs/gradle-publishing-info-plugin/actions/workflows/test.yml)
+[![CI](https://img.shields.io/github/actions/workflow/status/hndrs/gradle-publishing-info-plugin/test.yml?branch=main&style=flat&logo=githubactions&logoColor=white&label=CI)](https://github.com/hndrs/gradle-publishing-info-plugin/actions/workflows/test.yml)
+[![Coverage](https://img.shields.io/sonar/coverage/hndrs_gradle-publishing-info-plugin?server=https%3A%2F%2Fsonarcloud.io&style=flat&logo=sonar&logoColor=white&label=Coverage)](https://sonarcloud.io/dashboard?id=hndrs_gradle-publishing-info-plugin)
 
 The [compatibility suite](.github/workflows/test.yml) runs on Java 17 with
 both Kotlin and Groovy builds. Gradle can reuse the configuration cache between
