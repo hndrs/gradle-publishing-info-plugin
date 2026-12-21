@@ -76,6 +76,10 @@ fun Test.configureTestKit(suite: SourceSet) {
     group = "verification"
     testClassesDirs = suite.output.classesDirs
     classpath = suite.runtimeClasspath
+    // Run TestKit on the build JVM while compiling the plugin for Java 17.
+    javaLauncher.set(javaToolchains.launcherFor {
+        languageVersion.set(JavaLanguageVersion.of(JavaVersion.current().majorVersion))
+    })
     providers.gradleProperty("testGradleVersion").orNull?.let {
         systemProperty("testGradleVersion", it)
     }
