@@ -1,5 +1,8 @@
 <p align="center">
-  <img src="docs/publishing-info.svg" width="76" height="76" alt="">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/hndrs-symbol-dark.svg">
+    <img src="docs/hndrs-symbol-light.svg" width="48" height="48" alt="hndrs">
+  </picture>
 </p>
 
 <h1 align="center">Gradle Publishing Info</h1>
