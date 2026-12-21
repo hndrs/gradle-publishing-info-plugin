@@ -69,6 +69,9 @@ Run `./gradlew :core:publishingInfo :cli:publishingInfo` to compare the
 
 - **Nested sections inherit field by field.** Changing the organization name keeps
   its URL. The same rule applies to SCM, issue management and CI management.
+- **Missing providers inherit defaults.** If `organization { name.set(providers.gradleProperty("company")) }`
+  has no `company` value, the shared organization name still applies. A missing
+  list or properties map also leaves inherited values in place.
 - **Lists replace the inherited list.** Declaring one license in `core` replaces
   MIT. To publish both licenses, call `license("MIT")` and `license("Apache-2.0")`
   in `core`. The same rule applies to developers, contributors and mailing lists.

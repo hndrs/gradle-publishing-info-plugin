@@ -29,7 +29,7 @@ internal fun MavenPom.configureMailingLists(metadata: PublishingInfoExtension) {
                 unsubscribe.set(entry.unsubscribe)
                 post.set(entry.post)
                 archive.set(entry.archive)
-                otherArchives.set(entry.otherArchives)
+                otherArchives.set(entry.otherArchives.getOrElse(emptySet()))
             }
         }
     }
@@ -78,9 +78,9 @@ internal fun MavenPom.configureDevelopers(metadata: PublishingInfoExtension) {
                 url.set(person.url)
                 organization.set(person.organization)
                 organizationUrl.set(person.organizationUrl)
-                roles.set(person.roles)
+                roles.set(person.roles.getOrElse(emptySet()))
                 timezone.set(person.timezone)
-                properties.set(person.properties)
+                properties.set(person.properties.getOrElse(emptyMap()))
             }
         }
     }
@@ -95,9 +95,9 @@ internal fun MavenPom.configureContributors(metadata: PublishingInfoExtension) {
                 url.set(person.url)
                 organization.set(person.organization)
                 organizationUrl.set(person.organizationUrl)
-                roles.set(person.roles)
+                roles.set(person.roles.getOrElse(emptySet()))
                 timezone.set(person.timezone)
-                properties.set(person.properties)
+                properties.set(person.properties.getOrElse(emptyMap()))
             }
         }
     }

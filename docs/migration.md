@@ -21,6 +21,12 @@ publications and repositories stay in their project build scripts.
 | `contributers = listOf(Contributor("Sam"))` | `contributor("Sam")` |
 | `scm = Scm(gitConnection, repoUrl)` | `scm { connection = gitConnection; url = repoUrl }` |
 
+## Check for a task name conflict
+
+Version 4.0 registers a `publishingInfo` task in every project that applies
+`maven-publish`. Rename any existing task with that name and update references
+to it before applying the plugin.
+
 ## Check the generated metadata
 
 Run `./gradlew publishingInfo` before your first release with 4.0. Compare

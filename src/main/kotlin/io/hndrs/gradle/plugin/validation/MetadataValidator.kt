@@ -68,11 +68,12 @@ internal class MetadataValidator(private val findings: MetadataProblemCollector)
     /** Checks archive URLs and warns about empty mailing lists. */
     fun checkMailingList(list: MavenPomMailingList) {
         val fields = with(list) { listOf(name, subscribe, unsubscribe, post, archive) }
-        if (fields.all { it.orNull.isNullOrBlank() } && list.otherArchives.get().isEmpty()) {
+        val archives = list.otherArchives.getOrElse(emptySet())
+        if (fields.all { it.orNull.isNullOrBlank() } && archives.isEmpty()) {
             findings.add("mailingList", "Empty mailing list", "Add mailing list details or remove the empty block.")
         }
         checkUrl(list.archive.orNull, "archive")
-        list.otherArchives.get().forEach { checkUrl(it, "otherArchives") }
+        archives.forEach { checkUrl(it, "otherArchives") }
     }
 
     /** Checks the license URL and warns if all license fields are missing or blank. */
@@ -89,9 +90,9 @@ internal class MetadataValidator(private val findings: MetadataProblemCollector)
      * Warns about an empty entry only when it has no nonblank fields, roles or properties.
      */
     fun checkDeveloper(developer: MavenPomDeveloper) {
-        val keys: Set<String> = developer.properties.keySet().get()
+        val keys = developer.properties.keySet().getOrElse(emptySet())
         val fields = with(developer) { listOf(id, name, email, url, organization, organizationUrl, timezone) }
-        if (fields.all { it.orNull.isNullOrBlank() } && developer.roles.get().isEmpty() && keys.isEmpty()) {
+        if (fields.all { it.orNull.isNullOrBlank() } && developer.roles.orNull.isNullOrEmpty() && keys.isEmpty()) {
             findings.add("developer", "Empty developer", "Add developer details or remove the empty block.")
         }
         checkProperties(keys)
@@ -101,9 +102,9 @@ internal class MetadataValidator(private val findings: MetadataProblemCollector)
 
     /** Checks contributor properties and URLs and warns about empty entries. */
     fun checkContributor(contributor: MavenPomContributor) {
-        val keys = contributor.properties.keySet().get()
+        val keys = contributor.properties.keySet().getOrElse(emptySet())
         val fields = with(contributor) { listOf(name, email, url, organization, organizationUrl, timezone) }
-        if (fields.all { it.orNull.isNullOrBlank() } && contributor.roles.get().isEmpty() && keys.isEmpty()) {
+        if (fields.all { it.orNull.isNullOrBlank() } && contributor.roles.orNull.isNullOrEmpty() && keys.isEmpty()) {
             findings.add("contributor", "Empty contributor", "Add contributor details or remove the empty block.")
         }
         checkProperties(keys)

@@ -9,6 +9,88 @@ import io.kotest.matchers.string.shouldNotContain
 import org.w3c.dom.Document
 
 internal class PublishingInfoFunctionalTest : StringSpec({
+    "optional project fields inherit shared metadata until their providers supply values" {
+        withProject {
+            importProject(
+                shared = """
+                    organization("Shared")
+                    github("example/library")
+                """,
+                local = """
+                    organization { name.set(providers.gradleProperty("company")) }
+                    scm { url.set(providers.gradleProperty("repositoryUrl")) }
+                """
+            )
+            pomRunner("--offline").build()
+            assertSoftly(pom("library")) {
+                value("organization/name") shouldBe "Shared"
+                value("scm/url") shouldBe "https://github.com/example/library"
+            }
+
+            pomRunner("--offline", "-Pcompany=Local", "-PrepositoryUrl=https://example.org").build()
+            assertSoftly(pom("library")) {
+                value("organization/name") shouldBe "Local"
+                value("scm/url") shouldBe "https://example.org"
+            }
+        }
+    }
+
+    "absent collection providers inherit defaults while an explicit empty list clears them" {
+        withProject {
+            importProject(
+                shared = """
+                    license("MIT")
+                    properties.put("team", "shared")
+                """,
+                local = """
+                    licenses.set(providers.gradleProperty("clearLicenses").map {
+                        emptyList<org.gradle.api.publish.maven.MavenPomLicense>()
+                    })
+                    properties.set(providers.gradleProperty("team").map { mapOf("team" to it) })
+                """
+            )
+            pomRunner("--offline").build()
+            assertSoftly(pom("library")) {
+                value("licenses/license/name") shouldBe "MIT License"
+                value("properties/team") shouldBe "shared"
+            }
+
+            pomRunner("--offline", "-PclearLicenses=true", "-Pteam=local").build()
+            assertSoftly(pom("library")) {
+                value("count(licenses/license)") shouldBe "0"
+                value("properties/team") shouldBe "local"
+            }
+        }
+    }
+
+    "missing optional collections keep people and mailing lists in the POM" {
+        withProject {
+            importProject("""
+                val roles = providers.gradleProperty("role").map { setOf(it) }
+                val details = providers.gradleProperty("team").map { mapOf("team" to it) }
+                developer("Alex") {
+                    this.roles.set(roles)
+                    properties.set(details)
+                }
+                contributor("Sam") {
+                    this.roles.set(roles)
+                    properties.set(details)
+                }
+                mailingList {
+                    name.set("Users")
+                    otherArchives.set(providers.gradleProperty("archive").map { setOf(it) })
+                }
+            """)
+            pomRunner("--offline").build()
+            assertSoftly(pom("library")) {
+                value("developers/developer/name") shouldBe "Alex"
+                value("contributors/contributor/name") shouldBe "Sam"
+                value("mailingLists/mailingList/name") shouldBe "Users"
+                value("count(//roles | //otherArchives | //properties)") shouldBe "0"
+            }
+        }
+    }
+
     "shortcut blocks customize a single entry and preserve the other supplied fields" {
         withProject {
             importProject("""

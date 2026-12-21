@@ -28,7 +28,9 @@ class PublishingInfoPlugin @Inject constructor(private val settingsObjects: Obje
         settings.gradle.settingsEvaluated {
             log.info("[publishing-info] Configuring shared Maven publishing metadata")
             val findings = settingsObjects.newInstance(MetadataProblemCollector::class.java, "settings")
+            shared.restoreMissingCollections()
             shared.prepareImports(settings.providers, settings.gradle, settingsObjects, findings)
+            shared.finalizeEntryCollections()
             shared.validate(findings)
             if (shared.imports.isNotEmpty()) {
                 // Isolation snapshots an implicit empty list as an explicit override. Preserve absence.
@@ -44,6 +46,7 @@ class PublishingInfoPlugin @Inject constructor(private val settingsObjects: Obje
             val overrides = extensions.findByType(PublishingInfoExtension::class.java) ?: return@afterProject
             val scope = if (path == ":") "root project '$name'" else path
             val findings = objects.newInstance(MetadataProblemCollector::class.java, scope)
+            overrides.restoreMissingCollections()
             overrides.prepareImports(providers, gradle, objects, findings)
             overrides.validate(findings)
             if (shared.imports.isEmpty() && overrides.imports.isEmpty()) {
@@ -58,6 +61,27 @@ class PublishingInfoPlugin @Inject constructor(private val settingsObjects: Obje
 private val PublishingInfoExtension.metadataLists
     get() = listOf(licenses, developers, contributors, mailingLists)
 
+// A missing provider masks Gradle's empty convention. Restore it before imports and
+// validation, leaving explicitly empty lists present so they still clear inherited entries.
+private fun PublishingInfoExtension.restoreMissingCollections() {
+    metadataLists.filterNot { it.isPresent }.forEach { it.unset().convention(emptyList()) }
+    if (!properties.isPresent) properties.unset().convention(emptyMap())
+}
+
+// Older Gradle versions cannot isolate settings providers inside Maven list entries.
+// Capture their values before the project lifecycle callbacks cross that boundary.
+private fun PublishingInfoExtension.finalizeEntryCollections() {
+    developers.get().forEach {
+        it.roles.finalizeValue()
+        it.properties.finalizeValue()
+    }
+    contributors.get().forEach {
+        it.roles.finalizeValue()
+        it.properties.finalizeValue()
+    }
+    mailingLists.get().forEach { it.otherArchives.finalizeValue() }
+}
+
 /**
  * Task realization alone is insufficient: listing tasks realizes generators too, and plugin
  * marker publications can be registered late. Check the scheduled tasks before resolving imports.
@@ -71,7 +95,7 @@ private fun Project.configureWhenGeneratingPom(
     gradle.taskGraph.whenReady {
         if (generators.names.none { hasTask(absoluteProjectPath(it)) }) return@whenReady
         if (shared.imports.isNotEmpty()) {
-            shared.metadataLists.filterNot { it.isPresent }.forEach { it.unset().convention(emptyList()) }
+            shared.restoreMissingCollections()
             resolveImports(shared, "settings")
             if (log.isDebugEnabled) log.debug("[publishing-info] {}", shared.metadataSummary())
         }

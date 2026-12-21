@@ -41,7 +41,7 @@ internal fun PublishingInfoExtension.inheritSections(shared: PublishingInfoExten
 
 /** Fill a missing field without replacing a convention supplied by the more specific scope. */
 internal fun Property<String>.inherit(defaultValue: Provider<String>) {
-    if (!isPresent) convention(defaultValue)
+    if (!isPresent) unset().convention(defaultValue)
 }
 
 // Gradle supplies an empty convention by default. Keep nonempty project conventions,
@@ -53,7 +53,7 @@ private fun <T : Any> ListProperty<T>.inherit(shared: ListProperty<T>) {
 private fun <T : Any> Property<T>.inherit(shared: Property<T>, merge: T.(T) -> Unit) {
     val local = orNull
     if (local == null) {
-        convention(shared)
+        unset().convention(shared)
     } else {
         shared.orNull?.let { local.merge(it) }
     }
