@@ -4,7 +4,7 @@ sonarqube = "7.6.0.18749"
 jacoco = "0.8.16"
 testkit-jacoco = "1.1.2"
 kotest = "6.3.0"
-kotlinx-serialization = "1.11.0"
+kotlinx-serialization = "1.13.0"
 snakeyaml-engine = "3.2"
 
 [libraries]
