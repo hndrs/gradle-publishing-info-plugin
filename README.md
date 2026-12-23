@@ -158,6 +158,7 @@ entries added directly in `pom { }` apply only to that publication.
 
 ## Compatibility
 
+[![Gradle Plugin Portal](https://img.shields.io/gradle-plugin-portal/v/io.hndrs.publishing-info?style=flat&logo=gradle&logoColor=white&label=Plugin%20Portal)](https://plugins.gradle.org/plugin/io.hndrs.publishing-info)
 [![CI](https://img.shields.io/github/actions/workflow/status/hndrs/gradle-publishing-info-plugin/test.yml?branch=main&style=flat&logo=githubactions&logoColor=white&label=CI)](https://github.com/hndrs/gradle-publishing-info-plugin/actions/workflows/test.yml)
 [![Coverage](https://img.shields.io/sonar/coverage/hndrs_gradle-publishing-info-plugin?server=https%3A%2F%2Fsonarcloud.io&style=flat&logo=sonar&logoColor=white&label=Coverage)](https://sonarcloud.io/dashboard?id=hndrs_gradle-publishing-info-plugin)
 
