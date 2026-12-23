@@ -104,3 +104,12 @@ jobs:
           else
             echo "Skipping SonarQube because SONAR_TOKEN is unavailable."
           fi
+
+  ci:
+    name: CI
+    needs: [build, compatibility]
+    if: always()
+    permissions: {}
+    uses: hndrs/.github/.github/workflows/ci-gate.yml@de96b74c7618b747e9dc55debe00906bd28370ec
+    with:
+      results: ${{ toJSON(needs.*.result) }}
